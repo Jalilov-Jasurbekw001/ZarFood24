@@ -1,0 +1,105 @@
+import { ActivityIndicator, Pressable, Text, View } from 'react-native';
+import { LinearGradient } from 'expo-linear-gradient';
+
+import { useTheme } from '../theme/ThemeContext';
+import { RADIUS } from '../theme/tokens';
+
+type Variant = 'primary' | 'ghost';
+type Size = 'md' | 'lg';
+
+type Props = {
+  label: string;
+  onPress?: () => void;
+  variant?: Variant;
+  size?: Size;
+  disabled?: boolean;
+  loading?: boolean;
+  className?: string;
+};
+
+const HEIGHT: Record<Size, number> = { md: 48, lg: 56 };
+const PADDING_X: Record<Size, number> = { md: 16, lg: 24 };
+const LABEL: Record<Size, string> = { md: 'text-[14px]', lg: 'text-[16px]' };
+
+/**
+ * Ilovadagi yagona tugma.
+ *
+ * primary: #FF7A00 gradient + yorug'lik chizig'i + to'q sariq soya.
+ * ghost:   shisha fon + 1px chegara, to'q sariq matn.
+ *
+ * `className` tashqi View'da — web'da className bilan birga kelgan function
+ * style qo'llanmaydi va tugma balandligi/radiusini yo'qotadi.
+ */
+export function Button({
+  label,
+  onPress,
+  variant = 'primary',
+  size = 'md',
+  disabled = false,
+  loading = false,
+  className,
+}: Props) {
+  const { colors, glass } = useTheme();
+  const primary = variant === 'primary';
+  const inactive = disabled || loading;
+  const labelColor = primary ? colors.onBrand : colors.brandInk;
+
+  return (
+    <View className={className}>
+      <Pressable
+        onPress={onPress}
+        disabled={inactive}
+        accessibilityRole="button"
+        accessibilityState={{ disabled: inactive, busy: loading }}
+        style={({ pressed }) => ({
+          height: HEIGHT[size],
+          paddingHorizontal: PADDING_X[size],
+          borderRadius: RADIUS.md,
+          overflow: 'hidden',
+          alignItems: 'center',
+          justifyContent: 'center',
+          borderWidth: primary ? 0 : 1,
+          borderColor: glass.borderStrong,
+          backgroundColor: primary ? 'transparent' : glass.bg,
+          opacity: inactive ? 0.4 : pressed ? 0.88 : 1,
+          transform: [{ scale: pressed && !inactive ? 0.985 : 1 }],
+          shadowColor: primary ? colors.brand : glass.shadowColor,
+          shadowOpacity: primary ? 0.34 : glass.shadowOpacity,
+          shadowRadius: primary ? 20 : 16,
+          shadowOffset: { width: 0, height: primary ? 10 : 8 },
+          elevation: primary ? 8 : 0,
+        })}
+      >
+        {primary ? (
+          <>
+            <LinearGradient
+              colors={[colors.brand, colors.brandDeep]}
+              start={{ x: 0, y: 0 }}
+              end={{ x: 1, y: 1 }}
+              style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0 }}
+            />
+            <View
+              pointerEvents="none"
+              style={{
+                position: 'absolute',
+                top: 0,
+                left: 0,
+                right: 0,
+                height: 1,
+                backgroundColor: 'rgba(255, 255, 255, 0.35)',
+              }}
+            />
+          </>
+        ) : null}
+
+        {loading ? (
+          <ActivityIndicator size="small" color={labelColor} />
+        ) : (
+          <Text numberOfLines={1} className={`font-semibold ${LABEL[size]}`} style={{ color: labelColor }}>
+            {label}
+          </Text>
+        )}
+      </Pressable>
+    </View>
+  );
+}

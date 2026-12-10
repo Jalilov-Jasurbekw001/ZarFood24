@@ -1,0 +1,235 @@
+import { Ionicons } from '@expo/vector-icons';
+import type { NativeStackScreenProps } from '@react-navigation/native-stack';
+import { LinearGradient } from 'expo-linear-gradient';
+import { useTranslation } from 'react-i18next';
+import {
+  Image,
+  Pressable,
+  StyleSheet,
+  Text,
+  View,
+  useWindowDimensions,
+} from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
+
+import { GlassContainer } from '../components/GlassContainer';
+import { light } from '../lib/haptics';
+import type { RootStackParamList } from '../navigation/types';
+import { useOnboardingStore } from '../store/onboarding';
+import { RADIUS, darkTokens as dark } from '../theme/tokens';
+
+type Props = NativeStackScreenProps<RootStackParamList, 'Onboarding'>;
+
+const ART = require('../../assets/splash-food.jpg');
+/** splash-food.jpg o'lchami: 880 × 1184. */
+const ART_RATIO = 1184 / 880;
+
+/**
+ * Splash / Onboarding.
+ *
+ * Dizayn bo'yicha bu ekran har doim qorong'i (dark mesh), theme light bo'lsa ham.
+ * Shuning uchun ranglar `darkTokens` dan, glass esa `appearance="dark"` bilan olinadi.
+ */
+export function OnboardingScreen({ navigation }: Props) {
+  const { t } = useTranslation();
+  const { height } = useWindowDimensions();
+  const artWidth = Math.min(height * 0.42, 360);
+
+  /** Ikkala tugma ham ilovaning asosiy qismiga (Tabs) o'tadi. */
+  const enterApp = () => {
+    light();
+    // Keyingi ochilishda to'g'ridan-to'g'ri Asosiy ekran chiqadi.
+    useOnboardingStore.getState().complete();
+    navigation.replace('Tabs');
+  };
+
+  return (
+    <View className="flex-1" style={{ backgroundColor: dark.cream }}>
+      <LinearGradient
+        colors={['#0F172A', '#070B16', '#0B1220']}
+        locations={[0, 0.42, 1]}
+        style={StyleSheet.absoluteFill}
+        pointerEvents="none"
+      />
+
+      <View pointerEvents="none" style={styles.layer}>
+        <LinearGradient
+          colors={['rgba(255, 122, 0, 0.42)', 'rgba(255, 122, 0, 0)']}
+          start={{ x: 0, y: 0 }}
+          end={{ x: 1, y: 1 }}
+          style={[styles.glow, { top: 40, left: -80, width: 280, height: 280 }]}
+        />
+        <LinearGradient
+          colors={['rgba(126, 58, 242, 0.5)', 'rgba(126, 58, 242, 0)']}
+          start={{ x: 1, y: 0 }}
+          end={{ x: 0, y: 1 }}
+          style={[styles.glow, { top: 200, right: -90, width: 260, height: 260 }]}
+        />
+        <LinearGradient
+          colors={['rgba(255, 122, 0, 0.3)', 'rgba(255, 122, 0, 0)']}
+          start={{ x: 0, y: 1 }}
+          end={{ x: 1, y: 0 }}
+          style={[styles.glow, { bottom: -110, left: 40, width: 240, height: 240 }]}
+        />
+      </View>
+
+      <SafeAreaView edges={['top', 'bottom']} className="flex-1">
+        <View className="items-center pt-[8px]">
+          <View style={styles.badge}>
+            <Text numberOfLines={1} style={styles.badgeText}>
+              {t('onboarding.badge')}
+            </Text>
+          </View>
+        </View>
+
+        <View className="flex-1 items-center justify-end">
+          <View style={{ width: artWidth, height: artWidth * ART_RATIO, ...styles.artShadow }}>
+            <Image
+              source={ART}
+              resizeMode="contain"
+              accessibilityIgnoresInvertColors
+              style={{ width: '100%', height: '100%' }}
+            />
+          </View>
+        </View>
+
+        <View className="px-[16px] pb-[8px]">
+          <GlassContainer appearance="dark" radius={RADIUS.lg} padding={24} shadow>
+            <View className="items-center">
+              <Text style={styles.wordmark}>
+                {t('onboarding.wordmark')}
+                <Text style={{ color: dark.brand }}>{t('onboarding.wordmarkAccent')}</Text>
+              </Text>
+
+              <Text className="mt-[8px] text-center" style={styles.tagline}>
+                {t('onboarding.tagline')}
+              </Text>
+
+              <Pressable
+                onPress={enterApp}
+                accessibilityRole="button"
+                accessibilityLabel={t('onboarding.getStarted')}
+                style={({ pressed }) => [styles.cta, { opacity: pressed ? 0.9 : 1 }]}
+              >
+                <LinearGradient
+                  colors={[dark.brand, dark.brandDeep]}
+                  start={{ x: 0, y: 0 }}
+                  end={{ x: 1, y: 1 }}
+                  style={StyleSheet.absoluteFill}
+                />
+                <View pointerEvents="none" style={styles.ctaHighlight} />
+                <Text numberOfLines={1} className="font-semibold text-[16px]" style={{ color: dark.onBrand }}>
+                  {t('onboarding.getStarted')}
+                </Text>
+                <View style={styles.ctaArrow}>
+                  <Ionicons name="arrow-forward" size={16} color={dark.onBrand} />
+                </View>
+              </Pressable>
+
+              <Pressable
+                onPress={enterApp}
+                accessibilityRole="button"
+                accessibilityLabel={t('onboarding.login')}
+                hitSlop={8}
+                style={styles.login}
+              >
+                <Text numberOfLines={1} style={styles.loginPrompt}>
+                  {`${t('onboarding.loginPrompt')} `}
+                  <Text style={styles.loginLink}>{t('onboarding.login')}</Text>
+                </Text>
+              </Pressable>
+            </View>
+          </GlassContainer>
+        </View>
+      </SafeAreaView>
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  layer: {
+    position: 'absolute',
+    top: 0,
+    left: 0,
+    right: 0,
+    bottom: 0,
+    overflow: 'hidden',
+  },
+  glow: { position: 'absolute', borderRadius: RADIUS.pill },
+  badge: {
+    paddingHorizontal: 16,
+    height: 32,
+    justifyContent: 'center',
+    borderRadius: RADIUS.pill,
+    borderWidth: 1,
+    borderColor: 'rgba(255, 122, 0, 0.35)',
+  },
+  badgeText: {
+    fontSize: 11,
+    letterSpacing: 1,
+    textTransform: 'uppercase',
+    color: '#FFC59A',
+  },
+  artShadow: {
+    shadowColor: '#000000',
+    shadowOpacity: 1,
+    shadowRadius: 64,
+    shadowOffset: { width: 0, height: 20 },
+    elevation: 18,
+  },
+  wordmark: {
+    fontSize: 40,
+    lineHeight: 44,
+    fontWeight: '700',
+    letterSpacing: -1.5,
+    color: dark.ink,
+  },
+  tagline: {
+    fontSize: 13,
+    lineHeight: 22,
+    color: dark.muted,
+  },
+  cta: {
+    marginTop: 24,
+    width: '100%',
+    height: 56,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    overflow: 'hidden',
+    borderRadius: RADIUS.pill,
+    shadowColor: dark.brand,
+    shadowOpacity: 0.5,
+    shadowRadius: 24,
+    shadowOffset: { width: 0, height: 12 },
+    elevation: 10,
+  },
+  ctaHighlight: {
+    position: 'absolute',
+    top: 0,
+    left: 0,
+    right: 0,
+    height: 1,
+    backgroundColor: 'rgba(255, 255, 255, 0.45)',
+  },
+  ctaArrow: {
+    position: 'absolute',
+    right: 16,
+    width: 32,
+    height: 32,
+    borderRadius: RADIUS.pill,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: 'rgba(26, 11, 0, 0.16)',
+    borderWidth: 1,
+    borderColor: 'rgba(255, 255, 255, 0.28)',
+  },
+  login: {
+    marginTop: 16,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  loginPrompt: { fontSize: 13, color: dark.muted },
+  loginLink: { fontSize: 13, fontWeight: '600', color: dark.ink },
+});

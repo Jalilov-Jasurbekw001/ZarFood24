@@ -1,0 +1,41 @@
+import { Ionicons } from '@expo/vector-icons';
+import { Image } from 'expo-image';
+import { useState } from 'react';
+import type { ImageStyle, StyleProp, ViewStyle } from 'react-native';
+import { View } from 'react-native';
+
+import { useTheme } from '../theme/ThemeContext';
+
+type Props = {
+  uri: string;
+  style?: StyleProp<ViewStyle | ImageStyle>;
+  iconSize?: number;
+  transition?: number;
+};
+
+/** expo-image + xato bo'lsa sunken fon va restaurant ikonkasi. */
+export function RemoteImage({ uri, style, iconSize = 22, transition = 150 }: Props) {
+  const { colors } = useTheme();
+  const [failed, setFailed] = useState(false);
+
+  if (failed || !uri) {
+    return (
+      <View
+        style={[style as StyleProp<ViewStyle>, { backgroundColor: colors.sunken }]}
+        className="items-center justify-center"
+      >
+        <Ionicons name="restaurant-outline" size={iconSize} color={colors.muted} />
+      </View>
+    );
+  }
+
+  return (
+    <Image
+      source={{ uri }}
+      style={style as StyleProp<ImageStyle>}
+      contentFit="cover"
+      transition={transition}
+      onError={() => setFailed(true)}
+    />
+  );
+}

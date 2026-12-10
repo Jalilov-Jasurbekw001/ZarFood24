@@ -1,0 +1,15 @@
+# EAS arxivi: .gitignore qoidalari + build uchun keraksiz fayllar.
+node_modules/
+.expo/
+dist/
+web-build/
+expo-env.d.ts
+.kotlin/
+*.orig.*
+*.jks
+*.p8
+*.p12
+*.key
+*.mobileprovision
+*.log
+.DS_Store

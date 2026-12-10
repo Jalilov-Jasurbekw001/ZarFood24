@@ -1,0 +1,47 @@
+{
+  "expo": {
+    "name": "ZarFood24",
+    "slug": "zarfood24",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "scheme": "zarfood24",
+    "icon": "./assets/icon.png",
+    "userInterfaceStyle": "light",
+    "backgroundColor": "#FFF8F0",
+    "ios": {
+      "supportsTablet": true,
+      "bundleIdentifier": "uz.zarfood24.app"
+    },
+    "android": {
+      "package": "uz.zarfood24.app",
+      "versionCode": 1,
+      "adaptiveIcon": {
+        "foregroundImage": "./assets/adaptive-icon.png",
+        "backgroundColor": "#FFF8F0"
+      },
+      "predictiveBackGestureEnabled": false
+    },
+    "web": {
+      "favicon": "./assets/favicon.png"
+    },
+    "plugins": [
+      "expo-image",
+      "expo-font",
+      [
+        "expo-splash-screen",
+        {
+          "image": "./assets/splash-icon.png",
+          "imageWidth": 200,
+          "resizeMode": "contain",
+          "backgroundColor": "#FFF8F0"
+        }
+      ]
+    ],
+    "extra": {
+      "eas": {
+        "projectId": "7cbe5806-1cc6-4055-97bc-63851db80dc2"
+      }
+    },
+    "owner": "jasic"
+  }
+}

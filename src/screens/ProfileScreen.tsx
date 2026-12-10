@@ -1,0 +1,351 @@
+import type { BottomTabNavigationProp } from '@react-navigation/bottom-tabs';
+import type { CompositeNavigationProp } from '@react-navigation/native';
+import { useNavigation } from '@react-navigation/native';
+import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
+import { useEffect, useRef, useState } from 'react';
+import { useTranslation } from 'react-i18next';
+import {
+  Alert,
+  Linking,
+  Modal,
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  Text,
+  TextInput,
+  View,
+} from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+
+import { Button } from '../components/Button';
+import { GlassCard, GlassContainer } from '../components/GlassContainer';
+import { ListRow } from '../components/ListRow';
+import { ThemeToggle } from '../components/ThemeToggle';
+import { SectionCard } from '../components/SectionCard';
+import { light } from '../lib/haptics';
+import type { RootStackParamList, TabParamList } from '../navigation/types';
+import { formatPhoneInput, phoneDigitCount, useCheckoutStore } from '../store/checkout';
+import { useLocaleStore } from '../store/locale';
+import { useOrdersStore } from '../store/orders';
+import { useProfileStore } from '../store/profile';
+import { useTheme } from '../theme/ThemeContext';
+import { RADIUS } from '../theme/tokens';
+
+type ProfileNav = CompositeNavigationProp<
+  BottomTabNavigationProp<TabParamList, 'Profile'>,
+  NativeStackNavigationProp<RootStackParamList>
+>;
+
+function Divider() {
+  return <View className="h-[1px] bg-line" />;
+}
+
+function SheetModal({
+  visible,
+  title,
+  onClose,
+  children,
+}: {
+  visible: boolean;
+  title: string;
+  onClose: () => void;
+  children: React.ReactNode;
+}) {
+  const insets = useSafeAreaInsets();
+  const { colors } = useTheme();
+
+  return (
+    <Modal
+      visible={visible}
+      transparent
+      animationType="slide"
+      statusBarTranslucent
+      onRequestClose={onClose}
+    >
+      <View className="flex-1 justify-end">
+        <Pressable
+          style={[StyleSheet.absoluteFill, { backgroundColor: colors.scrim }]}
+          onPress={onClose}
+        />
+        <GlassContainer tone="strong" edge="top" radius={RADIUS.xl} padding={0} shadow blur={48}>
+          <View
+            className="px-[16px] pt-[10px]"
+            style={{ paddingBottom: Math.max(insets.bottom, 16) }}
+          >
+            <View className="mb-[14px] h-[4px] w-[40px] self-center rounded-pill bg-line" />
+            <Text className="mb-[12px] font-bold text-[17px] text-ink">{title}</Text>
+            {children}
+          </View>
+        </GlassContainer>
+      </View>
+    </Modal>
+  );
+}
+
+export function ProfileScreen() {
+  const { t } = useTranslation();
+  const { colors } = useTheme();
+  const locale = useLocaleStore((state) => state.locale);
+  const setLocale = useLocaleStore((state) => state.setLocale);
+  const navigation = useNavigation<ProfileNav>();
+  const insets = useSafeAreaInsets();
+
+  const name = useProfileStore((state) => state.name);
+  const phone = useProfileStore((state) => state.phone);
+  const setName = useProfileStore((state) => state.setName);
+  const setPhone = useProfileStore((state) => state.setPhone);
+
+  const checkoutPhone = useCheckoutStore((state) => state.phone);
+  const address = useCheckoutStore((state) => state.address);
+  const payMethod = useCheckoutStore((state) => state.payMethod);
+  const setAddress = useCheckoutStore((state) => state.setAddress);
+  const setPayMethod = useCheckoutStore((state) => state.setPayMethod);
+  const ordersCount = useOrdersStore((state) => state.orders.length);
+
+  const [profileOpen, setProfileOpen] = useState(false);
+  const [addressOpen, setAddressOpen] = useState(false);
+  const [draftName, setDraftName] = useState(name);
+  const [draftPhone, setDraftPhone] = useState(phone);
+  const [draftAddress, setDraftAddress] = useState(address);
+  const migrated = useRef(false);
+
+  // Telefon bir marta checkout'dan profile'ga ko'chiriladi.
+  useEffect(() => {
+    if (migrated.current) return;
+    migrated.current = true;
+    if (!phone && phoneDigitCount(checkoutPhone) >= 9) setPhone(checkoutPhone);
+  }, [phone, checkoutPhone, setPhone]);
+
+  const openProfile = () => {
+    setDraftName(name);
+    setDraftPhone(phone || '+998 ');
+    setProfileOpen(true);
+  };
+
+  const openAddress = () => {
+    setDraftAddress(address);
+    setAddressOpen(true);
+  };
+
+  const saveProfile = () => {
+    if (draftName.trim().length === 0) return;
+    setName(draftName.trim());
+    setPhone(draftPhone);
+    setProfileOpen(false);
+  };
+
+  const saveAddress = () => {
+    setAddress(draftAddress.trim());
+    setAddressOpen(false);
+  };
+
+  const pickPayMethod = () => {
+    light();
+    Alert.alert(t('profile.payMethod'), undefined, [
+      { text: t('profile.payCash'), onPress: () => setPayMethod('cash') },
+      { text: t('profile.payCard'), onPress: () => setPayMethod('card') },
+      { text: t('common.cancel'), style: 'cancel' },
+    ]);
+  };
+
+
+  /** Tanlov darhol i18n'ga qo'llanadi (store -> i18n) va persist qilinadi. */
+  const pickLanguage = () => {
+    light();
+    Alert.alert(t('profile.language'), undefined, [
+      { text: t('profile.languageUz'), onPress: () => setLocale('uz') },
+      { text: t('profile.languageRu'), onPress: () => setLocale('ru') },
+      { text: t('common.cancel'), style: 'cancel' },
+    ]);
+  };
+
+  const clearData = () => {
+    Alert.alert(t('profile.clearDataTitle'), t('profile.clearDataText'), [
+      { text: t('common.cancel'), style: 'cancel' },
+      {
+        text: t('orders.clearAction'),
+        style: 'destructive',
+        onPress: () => {
+          useOrdersStore.setState({ orders: [], activeOrderId: null });
+          useCheckoutStore.setState({
+            address: '',
+            phone: '+998 ',
+            comment: '',
+            payMethod: 'cash',
+            cardLast4: '',
+          });
+        },
+      },
+    ]);
+  };
+
+  const displayName = name.trim().length > 0 ? name.trim() : t('profile.guestName');
+  const initial =
+    name.trim().length > 0 ? name.trim().charAt(0).toUpperCase() : t('profile.defaultInitial');
+
+  return (
+    <View className="flex-1">
+      <ScrollView
+        showsVerticalScrollIndicator={false}
+        contentContainerStyle={{
+          paddingHorizontal: 16,
+          paddingTop: insets.top + 16,
+          paddingBottom: 112,
+        }}
+      >
+        <Text className="mb-[16px] font-bold text-[24px] text-ink">{t('nav.profile')}</Text>
+        <GlassCard padding={16} radius={RADIUS.md}>
+          <View className="flex-row items-center">
+            <View className="h-[56px] w-[56px] items-center justify-center rounded-pill bg-brand-soft">
+              <Text className="font-bold text-[20px] text-ink">{initial}</Text>
+            </View>
+            <View className="mx-[12px] flex-1">
+              <Text numberOfLines={1} className="font-semibold text-[17px] text-ink">
+                {displayName}
+              </Text>
+              <Text numberOfLines={1} className="mt-[2px] text-[13px] text-muted">
+                {phoneDigitCount(phone) >= 9 ? phone : t('profile.phoneMissing')}
+              </Text>
+            </View>
+            <Pressable
+              onPress={openProfile}
+              accessibilityRole="button"
+              accessibilityLabel={t('profile.edit')}
+              hitSlop={8}
+            >
+              <Text className="font-medium text-[13px] text-brand-ink">{t('profile.edit')}</Text>
+            </Pressable>
+          </View>
+        </GlassCard>
+
+        <SectionCard title={t('profile.ordersSection')} className="mt-[12px]">
+          <ListRow
+            icon="location-outline"
+            label={t('profile.addresses')}
+            value={address || t('profile.addressesPlaceholder')}
+            onPress={openAddress}
+          />
+          <Divider />
+          <ListRow
+            icon="receipt-outline"
+            label={t('profile.history')}
+            value={t('profile.historyValue', { count: ordersCount })}
+            onPress={() => navigation.navigate('Orders')}
+          />
+        </SectionCard>
+
+        <SectionCard title={t('profile.settings')} className="mt-[12px]">
+          <ListRow
+            icon="card-outline"
+            label={t('profile.payMethod')}
+            value={payMethod === 'cash' ? t('profile.payCash') : t('profile.payCard')}
+            onPress={pickPayMethod}
+          />
+          <Divider />
+          <ListRow
+            icon="language-outline"
+            label={t('profile.language')}
+            value={locale === 'uz' ? t('profile.languageUz') : t('profile.languageRu')}
+            onPress={pickLanguage}
+          />
+          <Divider />
+          <View className="py-[8px]">
+            <Text className="mb-[8px] text-[13px] font-medium text-muted">
+              {t('profile.theme')}
+            </Text>
+            <ThemeToggle />
+          </View>
+          <Divider />
+          <ListRow
+            icon="notifications-outline"
+            label={t('profile.notifications')}
+            value={t('common.soon')}
+            chevron={false}
+          />
+        </SectionCard>
+
+        <SectionCard title={t('profile.help')} className="mt-[12px]">
+          <ListRow
+            icon="call-outline"
+            label={t('profile.support')}
+            onPress={() => {
+              Linking.openURL('tel:+998901234567').catch(() => {});
+            }}
+          />
+          <Divider />
+          <ListRow
+            icon="information-circle-outline"
+            label={t('profile.about')}
+            onPress={() => Alert.alert(t('profile.about'), t('profile.aboutText'))}
+          />
+        </SectionCard>
+
+        <Text className="mt-[16px] px-[4px] text-[12px] leading-[17px] text-muted">
+          {t('profile.clearDataNote')}
+        </Text>
+        <ListRow
+          icon="trash-outline"
+          label={t('profile.clearData')}
+          danger
+          onPress={clearData}
+        />
+
+        <Text className="mt-[24px] text-center text-[12px] text-muted">
+          {t('profile.footer')}
+        </Text>
+      </ScrollView>
+
+      <SheetModal
+        visible={profileOpen}
+        title={t('profile.editTitle')}
+        onClose={() => setProfileOpen(false)}
+      >
+        <Text className="font-semibold text-[13px] text-muted">{t('profile.name')}</Text>
+        <TextInput
+          value={draftName}
+          onChangeText={setDraftName}
+          placeholder={t('profile.namePlaceholder')}
+          placeholderTextColor={colors.muted}
+          className="mb-[12px] mt-[4px] min-h-[48px] rounded-btn border border-line px-[12px] text-[15px] text-ink"
+          style={{ fontFamily: 'Inter_400Regular' }}
+        />
+        <Text className="font-semibold text-[13px] text-muted">{t('profile.phone')}</Text>
+        <TextInput
+          value={draftPhone}
+          onChangeText={(text) => setDraftPhone(formatPhoneInput(text))}
+          placeholder={t('checkout.phonePlaceholder')}
+          placeholderTextColor={colors.muted}
+          keyboardType="phone-pad"
+          maxLength={17}
+          className="mb-[16px] mt-[4px] min-h-[48px] rounded-btn border border-line px-[12px] text-[15px] text-ink"
+          style={{ fontFamily: 'Inter_400Regular' }}
+        />
+        <Button
+          label={t('common.save')}
+          size="lg"
+          onPress={saveProfile}
+          disabled={draftName.trim().length === 0}
+        />
+      </SheetModal>
+
+      <SheetModal
+        visible={addressOpen}
+        title={t('profile.addressTitle')}
+        onClose={() => setAddressOpen(false)}
+      >
+        <Text className="font-semibold text-[13px] text-muted">{t('profile.addressLabel')}</Text>
+        <TextInput
+          value={draftAddress}
+          onChangeText={setDraftAddress}
+          placeholder={t('checkout.addressPlaceholder')}
+          placeholderTextColor={colors.muted}
+          multiline
+          textAlignVertical="top"
+          className="mb-[16px] mt-[4px] min-h-[72px] rounded-btn border border-line px-[12px] py-[10px] text-[15px] text-ink"
+          style={{ fontFamily: 'Inter_400Regular' }}
+        />
+        <Button label={t('common.save')} size="lg" onPress={saveAddress} />
+      </SheetModal>
+    </View>
+  );
+}

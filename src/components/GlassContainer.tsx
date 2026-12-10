@@ -1,0 +1,148 @@
+import { BlurView } from 'expo-blur';
+import type { ReactNode } from 'react';
+import { StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
+
+import { useTheme } from '../theme/ThemeContext';
+import { RADIUS, SPACE, darkGlass, lightGlass } from '../theme/tokens';
+
+export type GlassTone = 'default' | 'strong' | 'accent';
+
+type Props = {
+  children?: ReactNode;
+  /** Glass qatlam turi: oddiy, kuchli (modal/nav) yoki orange accent. */
+  tone?: GlassTone;
+  /** 8pt grid: 0, 8, 16, 24, 32. */
+  padding?: 0 | 8 | 16 | 24 | 32;
+  /** 8pt grid radiusi (default 24). Eski nom — `borderRadius` bilan bir xil. */
+  radius?: number;
+  /** Burchak radiusi (default 24). */
+  borderRadius?: number;
+  /** 'top' — faqat yuqori burchaklar yumaloq (bottom sheet uchun). */
+  edge?: 'all' | 'top';
+  /** Blur intensivligini override qilish. Eski nom — `intensity` bilan bir xil. */
+  blur?: number;
+  /** Blur kuchi, 0–100 (default: joriy theme qiymati). */
+  intensity?: number;
+  /**
+   * Qaysi theme ranglarini olish: `theme` (default) — joriy light/dark,
+   * `dark` — har doim dark glass (masalan, doim qorong'i splash ekran).
+   */
+  appearance?: 'theme' | 'dark' | 'light';
+  /**
+   * Performance rejimi: BlurView chizilmaydi, faqat yengil shaffof tint qoladi.
+   * Uzun ro'yxatlardagi takrorlanuvchi qatorlar uchun (Android scroll silliqligi).
+   */
+  flat?: boolean;
+  /** Tashqi soya (floating panel uchun). */
+  shadow?: boolean;
+  /** Yuqori chetidagi yorug'lik chizig'i. */
+  highlight?: boolean;
+  className?: string;
+  style?: StyleProp<ViewStyle>;
+};
+
+/**
+ * Barcha shisha (glassmorphism) yuzalar uchun yagona komponent.
+ *
+ * Tarkibi: tashqi soya qatlami -> kesilgan (overflow hidden) qatlam ->
+ * BlurView -> rang/border qatlami -> kontent.
+ *
+ * Rang va blur qiymatlari `useTheme().glass` dan olinadi, shuning uchun
+ * light/dark almashganda avtomatik moslashadi.
+ */
+export function GlassContainer({
+  children,
+  tone = 'default',
+  padding = 16,
+  radius: radiusProp,
+  borderRadius,
+  edge = 'all',
+  blur: blurProp,
+  intensity: intensityProp,
+  appearance = 'theme',
+  flat = false,
+  shadow = false,
+  highlight = true,
+  className,
+  style,
+}: Props) {
+  const { glass: themeGlass } = useTheme();
+  const glass = appearance === 'dark' ? darkGlass : appearance === 'light' ? lightGlass : themeGlass;
+
+  const radius = borderRadius ?? radiusProp ?? RADIUS.lg;
+  const intensity = intensityProp ?? blurProp ?? glass.blur;
+  const withBlur = !flat && intensity > 0;
+
+  const backgroundColor =
+    tone === 'accent' ? glass.accentBg : tone === 'strong' ? glass.bgStrong : glass.bg;
+  const borderColor =
+    tone === 'accent' ? glass.accentBorder : tone === 'strong' ? glass.borderStrong : glass.border;
+
+  const radii =
+    edge === 'top'
+      ? { borderTopLeftRadius: radius, borderTopRightRadius: radius }
+      : { borderRadius: radius };
+
+  return (
+    <View
+      className={className}
+      style={[
+        radii,
+        shadow && {
+          shadowColor: glass.shadowColor,
+          shadowOpacity: glass.shadowOpacity,
+          shadowRadius: glass.shadowRadius,
+          shadowOffset: { width: 0, height: glass.shadowOffsetY },
+          elevation: 8,
+        },
+        style,
+      ]}
+    >
+      <View style={[styles.clip, radii]}>
+        {withBlur ? (
+          <BlurView
+            intensity={intensity}
+            tint={glass.tint}
+            experimentalBlurMethod="dimezisBlurView"
+            style={StyleSheet.absoluteFill}
+          />
+        ) : null}
+        <View
+          pointerEvents="none"
+          style={[
+            StyleSheet.absoluteFill,
+            {
+              backgroundColor,
+              ...radii,
+              borderWidth: 1,
+              borderColor,
+            },
+          ]}
+        />
+        {highlight ? (
+          <View
+            pointerEvents="none"
+            style={[
+              styles.highlight,
+              { backgroundColor: glass.highlight, borderTopLeftRadius: radius, borderTopRightRadius: radius },
+            ]}
+          />
+        ) : null}
+        <View style={{ padding: padding as number }}>{children}</View>
+      </View>
+    </View>
+  );
+}
+
+/** Karta varianti: bir xil glass, lekin soya bilan (floating card). */
+export function GlassCard(props: Props) {
+  return <GlassContainer shadow {...props} />;
+}
+
+/** 8pt spacing konstantasi qulaylik uchun. */
+export const GLASS_SPACE = SPACE;
+
+const styles = StyleSheet.create({
+  clip: { overflow: 'hidden' },
+  highlight: { position: 'absolute', top: 0, left: 0, right: 0, height: 1 },
+});
