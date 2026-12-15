@@ -1,12 +1,9 @@
 import { Ionicons } from '@expo/vector-icons';
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Pressable, Text, View, useWindowDimensions } from 'react-native';
-import Animated, {
-  useAnimatedStyle,
-  useSharedValue,
-  withTiming,
-} from 'react-native-reanimated';
+import { Pressable, View } from 'react-native';
+import { Text } from './Text';
+import Animated, { useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
 
 import { useTheme } from '../theme/ThemeContext';
 import { useThemeStore } from '../store/theme';
@@ -19,21 +16,31 @@ const SEGMENTS: { mode: Mode; icon: keyof typeof Ionicons.glyphMap; labelKey: st
   { mode: 'system', icon: 'settings-outline', labelKey: 'profile.themeSystem' },
 ];
 
+/** Segmentlar orasidagi ichki bo'shliq (px). */
+const GAP = 4;
+
+/**
+ * Light / dark / system tanlagichi.
+ *
+ * Kenglik ota-elementdan o'lchanadi (windowWidth emas) — aks holda karta
+ * ichida tugma chetga chiqib ketadi.
+ */
 export function ThemeToggle() {
   const { t } = useTranslation();
-  const { colors } = useTheme();
+  const { colors, glass } = useTheme();
   const mode = useThemeStore((state) => state.mode);
   const setMode = useThemeStore((state) => state.setMode);
-  const { width: windowWidth } = useWindowDimensions();
 
-  const containerWidth = Math.min(windowWidth - 32, 360);
-  const segmentWidth = containerWidth / SEGMENTS.length;
+  const [trackWidth, setTrackWidth] = useState(0);
+  const segmentWidth = trackWidth > 0 ? (trackWidth - GAP * 2) / SEGMENTS.length : 0;
 
   const indicatorX = useSharedValue(0);
 
   useEffect(() => {
     const index = SEGMENTS.findIndex((segment) => segment.mode === mode);
-    indicatorX.value = withTiming(index * segmentWidth, { duration: 200 });
+    if (segmentWidth > 0) {
+      indicatorX.value = withTiming(index * segmentWidth, { duration: 200 });
+    }
   }, [mode, segmentWidth, indicatorX]);
 
   const indicatorStyle = useAnimatedStyle(() => ({
@@ -42,24 +49,32 @@ export function ThemeToggle() {
 
   return (
     <View
-      className="relative flex-row items-center rounded-pill border border-line bg-surface p-[4px]"
-      style={{ width: containerWidth, height: 44 }}
+      onLayout={(event) => setTrackWidth(event.nativeEvent.layout.width)}
+      className="relative w-full flex-row items-center rounded-pill p-[4px]"
+      style={{
+        height: 44,
+        borderWidth: 1,
+        borderColor: glass.border,
+        backgroundColor: glass.bg,
+      }}
     >
-      <Animated.View
-        pointerEvents="none"
-        style={[
-          {
-            position: 'absolute',
-            left: 4,
-            top: 4,
-            width: segmentWidth - 8,
-            height: 36,
-            borderRadius: 999,
-            backgroundColor: colors.brandSoft,
-          },
-          indicatorStyle,
-        ]}
-      />
+      {segmentWidth > 0 ? (
+        <Animated.View
+          pointerEvents="none"
+          style={[
+            {
+              position: 'absolute',
+              left: GAP,
+              top: GAP,
+              width: segmentWidth,
+              height: 44 - GAP * 2 - 2,
+              borderRadius: 999,
+              backgroundColor: colors.brandSoft,
+            },
+            indicatorStyle,
+          ]}
+        />
+      ) : null}
       {SEGMENTS.map((segment) => {
         const active = mode === segment.mode;
         return (

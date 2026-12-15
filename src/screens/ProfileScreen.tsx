@@ -6,15 +6,17 @@ import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
   Alert,
+  KeyboardAvoidingView,
   Linking,
   Modal,
+  Platform,
   Pressable,
   ScrollView,
   StyleSheet,
-  Text,
   TextInput,
   View,
 } from 'react-native';
+import { Text } from '../components/Text';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Button } from '../components/Button';
@@ -62,7 +64,11 @@ function SheetModal({
       statusBarTranslucent
       onRequestClose={onClose}
     >
-      <View className="flex-1 justify-end">
+      {/* Klaviatura ochilganda panel yuqoriga suriladi — input va tugma yopilmaydi. */}
+      <KeyboardAvoidingView
+        behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
+        style={{ flex: 1, justifyContent: 'flex-end' }}
+      >
         <Pressable
           style={[StyleSheet.absoluteFill, { backgroundColor: colors.scrim }]}
           onPress={onClose}
@@ -77,7 +83,7 @@ function SheetModal({
             {children}
           </View>
         </GlassContainer>
-      </View>
+      </KeyboardAvoidingView>
     </Modal>
   );
 }
@@ -190,7 +196,8 @@ export function ProfileScreen() {
         contentContainerStyle={{
           paddingHorizontal: 16,
           paddingTop: insets.top + 16,
-          paddingBottom: 112,
+          // Floating tab bar balandligi 72 + pastki inset + 16 bo'shliq.
+          paddingBottom: 88 + Math.max(insets.bottom, 16),
         }}
       >
         <Text className="mb-[16px] font-bold text-[24px] text-ink">{t('nav.profile')}</Text>

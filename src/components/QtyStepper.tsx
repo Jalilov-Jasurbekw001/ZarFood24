@@ -1,6 +1,7 @@
 import { Ionicons } from '@expo/vector-icons';
 import { useTranslation } from 'react-i18next';
-import { Pressable, Text, View } from 'react-native';
+import { Pressable, View } from 'react-native';
+import { Text } from './Text';
 
 import { light as hapticsLight } from '../lib/haptics';
 import { useTheme } from '../theme/ThemeContext';
@@ -31,7 +32,14 @@ export function QtyStepper({
 }: Props) {
   const { t } = useTranslation();
   const { colors, glass } = useTheme();
-  const buttonStyle = { width: size, height: size, borderRadius: size / 2 };
+  // className + style funksiyasi birga web'da qo'llanmaydi — hizalash shu yerda.
+  const buttonStyle = {
+    width: size,
+    height: size,
+    borderRadius: size / 2,
+    alignItems: 'center' as const,
+    justifyContent: 'center' as const,
+  };
   const minusDisabled = value <= min;
   const plusDisabled = value >= max;
 
@@ -53,11 +61,10 @@ export function QtyStepper({
               {
                 backgroundColor: glass.bgStrong,
                 borderWidth: 1,
-                borderColor: glass.border,
+                borderColor: glass.borderStrong,
                 opacity: minusDisabled ? 0.4 : pressed ? 0.8 : 1,
               },
             ]}
-            className="items-center justify-center"
           >
             <Ionicons name="remove" size={18} color={colors.ink} />
           </Pressable>
@@ -85,7 +92,6 @@ export function QtyStepper({
             opacity: plusDisabled ? 0.4 : pressed ? 0.85 : 1,
           },
         ]}
-        className="items-center justify-center"
       >
         <Ionicons name="add" size={18} color={colors.onBrand} />
       </Pressable>

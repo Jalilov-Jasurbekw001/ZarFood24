@@ -1,6 +1,7 @@
 import { Ionicons } from '@expo/vector-icons';
 import type { ComponentProps } from 'react';
-import { Pressable, Text, View } from 'react-native';
+import { Pressable, View } from 'react-native';
+import { Text } from './Text';
 
 import { useTheme } from '../theme/ThemeContext';
 import { RADIUS } from '../theme/tokens';
@@ -43,7 +44,12 @@ export function Chip({ label, icon, active = false, onPress }: Props) {
         <Text
           numberOfLines={2}
           className="mt-[8px] text-center text-[11px]"
-          style={{ height: 28, color: active ? colors.ink : colors.muted }}
+          style={{
+            minHeight: 28,
+            lineHeight: 14,
+            includeFontPadding: false,
+            color: active ? colors.ink : colors.muted,
+          }}
         >
           {label}
         </Text>

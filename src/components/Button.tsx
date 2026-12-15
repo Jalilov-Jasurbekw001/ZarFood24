@@ -1,10 +1,11 @@
-import { ActivityIndicator, Pressable, Text, View } from 'react-native';
+import { ActivityIndicator, Pressable, View } from 'react-native';
+import { Text } from './Text';
 import { LinearGradient } from 'expo-linear-gradient';
 
 import { useTheme } from '../theme/ThemeContext';
 import { RADIUS } from '../theme/tokens';
 
-type Variant = 'primary' | 'ghost';
+type Variant = 'primary' | 'ghost' | 'danger';
 type Size = 'md' | 'lg';
 
 type Props = {
@@ -26,6 +27,7 @@ const LABEL: Record<Size, string> = { md: 'text-[14px]', lg: 'text-[16px]' };
  *
  * primary: #FF7A00 gradient + yorug'lik chizig'i + to'q sariq soya.
  * ghost:   shisha fon + 1px chegara, to'q sariq matn.
+ * danger:  yumshoq qizil fon, qizil matn (buzg'unchi amallar uchun).
  *
  * `className` tashqi View'da — web'da className bilan birga kelgan function
  * style qo'llanmaydi va tugma balandligi/radiusini yo'qotadi.
@@ -41,11 +43,25 @@ export function Button({
 }: Props) {
   const { colors, glass } = useTheme();
   const primary = variant === 'primary';
+  const danger = variant === 'danger';
   const inactive = disabled || loading;
-  const labelColor = primary ? colors.onBrand : colors.brandInk;
+  const labelColor = primary ? colors.onBrand : danger ? colors.bad : colors.brandInk;
 
   return (
-    <View className={className}>
+    // Soya tashqi View'da: Pressable'da `overflow: hidden` bor va Android'da
+    // elevation soya o'sha chegara ichida kesilib ko'rinmay ketadi.
+    <View
+      className={className}
+      style={{
+        borderRadius: RADIUS.md,
+        backgroundColor: primary ? colors.brand : 'transparent',
+        shadowColor: primary ? colors.brand : glass.shadowColor,
+        shadowOpacity: primary ? 0.34 : glass.shadowOpacity,
+        shadowRadius: primary ? 20 : 16,
+        shadowOffset: { width: 0, height: primary ? 10 : 8 },
+        elevation: primary ? 8 : 0,
+      }}
+    >
       <Pressable
         onPress={onPress}
         disabled={inactive}
@@ -59,15 +75,10 @@ export function Button({
           alignItems: 'center',
           justifyContent: 'center',
           borderWidth: primary ? 0 : 1,
-          borderColor: glass.borderStrong,
-          backgroundColor: primary ? 'transparent' : glass.bg,
+          borderColor: danger ? 'transparent' : glass.borderStrong,
+          backgroundColor: primary ? 'transparent' : danger ? colors.badSoft : glass.bg,
           opacity: inactive ? 0.4 : pressed ? 0.88 : 1,
           transform: [{ scale: pressed && !inactive ? 0.985 : 1 }],
-          shadowColor: primary ? colors.brand : glass.shadowColor,
-          shadowOpacity: primary ? 0.34 : glass.shadowOpacity,
-          shadowRadius: primary ? 20 : 16,
-          shadowOffset: { width: 0, height: primary ? 10 : 8 },
-          elevation: primary ? 8 : 0,
         })}
       >
         {primary ? (

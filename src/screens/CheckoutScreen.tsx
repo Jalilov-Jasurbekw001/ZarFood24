@@ -2,14 +2,8 @@ import { useNavigation } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import {
-  KeyboardAvoidingView,
-  Platform,
-  ScrollView,
-  Text,
-  TextInput,
-  View,
-} from 'react-native';
+import { KeyboardAvoidingView, Platform, ScrollView, TextInput, View } from 'react-native';
+import { Text } from '../components/Text';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { EmptyState } from '../components/EmptyState';
@@ -31,6 +25,7 @@ import {
 } from '../store/cart';
 import { useLocaleStore } from '../store/locale';
 import { useTheme } from '../theme/ThemeContext';
+import { RADIUS } from '../theme/tokens';
 import { dishUnitPrice } from '../utils/menu';
 
 type Nav = NativeStackNavigationProp<RootStackParamList, 'Checkout'>;
@@ -123,7 +118,11 @@ export function CheckoutScreen() {
         ref={scrollRef}
         showsVerticalScrollIndicator={false}
         keyboardShouldPersistTaps="handled"
-        contentContainerStyle={{ paddingHorizontal: 16, paddingTop: 8, paddingBottom: 160 }}
+        contentContainerStyle={{
+          paddingHorizontal: 16,
+          paddingTop: 8,
+          paddingBottom: 160 + insets.bottom,
+        }}
       >
         <FieldCard title={t('checkout.address')}>
           <TextInput
@@ -139,7 +138,13 @@ export function CheckoutScreen() {
             numberOfLines={2}
             textAlignVertical="top"
             className="min-h-[56px] text-[15px] text-ink"
-            style={{ fontFamily: 'Inter_400Regular' }}
+            style={{
+              fontFamily: 'Inter_400Regular',
+              backgroundColor: colors.sunken,
+              borderRadius: 12,
+              paddingHorizontal: 12,
+              paddingVertical: 10,
+            }}
           />
           {addressTouched && addressInvalid ? (
             <Text numberOfLines={2} className="mt-[8px] text-[12px] text-bad">
@@ -167,7 +172,13 @@ export function CheckoutScreen() {
             keyboardType="phone-pad"
             maxLength={17}
             className="min-h-[48px] text-[15px] text-ink"
-            style={{ fontFamily: 'Inter_400Regular' }}
+            style={{
+              fontFamily: 'Inter_400Regular',
+              backgroundColor: colors.sunken,
+              borderRadius: 12,
+              paddingHorizontal: 12,
+              paddingVertical: 10,
+            }}
           />
           {phoneTouched && phoneInvalid ? (
             <Text numberOfLines={2} className="mt-[8px] text-[12px] text-bad">
@@ -193,7 +204,13 @@ export function CheckoutScreen() {
             multiline
             textAlignVertical="top"
             className="min-h-[48px] text-[15px] text-ink"
-            style={{ fontFamily: 'Inter_400Regular' }}
+            style={{
+              fontFamily: 'Inter_400Regular',
+              backgroundColor: colors.sunken,
+              borderRadius: 12,
+              paddingHorizontal: 12,
+              paddingVertical: 10,
+            }}
           />
           <Text className="mt-[8px] text-right text-[11px] text-muted">
             {comment.length}/140
@@ -202,7 +219,12 @@ export function CheckoutScreen() {
         </View>
 
         <View className="mt-[16px]">
-          <OrderSummary itemsTotal={itemsTotal} deliveryFee={deliveryFee} total={total} />
+          <OrderSummary
+            itemsTotal={itemsTotal}
+            deliveryFee={deliveryFee}
+            total={total}
+            showTotal={false}
+          />
         </View>
       </ScrollView>
 
@@ -210,7 +232,7 @@ export function CheckoutScreen() {
         className="absolute left-0 right-0 px-[16px]"
         style={{ bottom: Math.max(insets.bottom, 16) }}
       >
-        <GlassContainer tone="strong" radius={24} padding={16} shadow blur={40}>
+        <GlassContainer tone="strong" radius={RADIUS.lg} padding={16} shadow blur={40}>
           <View className="mb-[16px] flex-row items-center justify-between">
             <Text className="text-[13px] text-muted">{t('common.total')}</Text>
             <Text className="font-bold text-[18px] text-ink">{formatSum(total, locale)}</Text>

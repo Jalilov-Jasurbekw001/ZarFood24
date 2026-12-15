@@ -1,8 +1,11 @@
 import { Ionicons } from '@expo/vector-icons';
 import { useTranslation } from 'react-i18next';
-import { Pressable, Text, View } from 'react-native';
+import { Pressable, View } from 'react-native';
+import { Text } from './Text';
 
 import { useTheme } from '../theme/ThemeContext';
+import { RADIUS } from '../theme/tokens';
+import { GlassContainer } from './GlassContainer';
 
 type Props = {
   count: number;
@@ -11,40 +14,48 @@ type Props = {
   inverted?: boolean;
 };
 
-/** 40px glass doira. */
+/**
+ * 40px glass doira.
+ *
+ * Fon `GlassContainer`da — Pressable'ning `style` funksiyasi nativewind
+ * className bilan birga web'da qo'llanmay, tugma fonsiz qolib ketardi.
+ */
 export function CartButton({ count, onPress, inverted = false }: Props) {
   const { t } = useTranslation();
-  const { colors, glass } = useTheme();
+  const { colors } = useTheme();
 
   return (
-    <Pressable
-      onPress={onPress}
-      hitSlop={6}
-      accessibilityRole="button"
-      accessibilityLabel={t('home.openCart')}
-      style={({ pressed }) => ({
-        backgroundColor: inverted ? glass.scrim : glass.bgStrong,
-        borderWidth: 1,
-        borderColor: inverted ? 'rgba(255, 255, 255, 0.22)' : glass.border,
-        opacity: pressed ? 0.85 : 1,
-      })}
-      className="relative h-[40px] w-[40px] items-center justify-center rounded-pill"
+    <GlassContainer
+      tone="strong"
+      appearance={inverted ? 'dark' : 'theme'}
+      radius={RADIUS.pill}
+      padding={0}
+      tint={inverted ? 'rgba(8, 12, 24, 0.5)' : undefined}
+      style={{ width: 40, height: 40 }}
     >
-      <Ionicons
-        name="cart-outline"
-        size={20}
-        color={inverted ? colors.white : colors.ink}
-      />
-      {count > 0 ? (
-        <View className="absolute right-[1px] top-[1px] h-[18px] min-w-[18px] items-center justify-center rounded-pill bg-brand px-[4px]">
-          <Text
-            className="font-semibold text-[10px] leading-[14px]"
-            style={{ color: colors.onBrand }}
-          >
-            {count}
-          </Text>
-        </View>
-      ) : null}
-    </Pressable>
+      <Pressable
+        onPress={onPress}
+        hitSlop={6}
+        accessibilityRole="button"
+        accessibilityLabel={t('home.openCart')}
+        className="relative h-[40px] w-[40px] items-center justify-center"
+      >
+        <Ionicons
+          name="cart-outline"
+          size={20}
+          color={inverted ? colors.white : colors.ink}
+        />
+        {count > 0 ? (
+          <View className="absolute right-[1px] top-[1px] h-[18px] min-w-[18px] items-center justify-center rounded-pill bg-brand px-[4px]">
+            <Text
+              className="font-semibold text-[10px] leading-[14px]"
+              style={{ color: colors.onBrand }}
+            >
+              {count}
+            </Text>
+          </View>
+        ) : null}
+      </Pressable>
+    </GlassContainer>
   );
 }

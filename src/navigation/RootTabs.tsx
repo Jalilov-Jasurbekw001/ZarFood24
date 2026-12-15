@@ -86,7 +86,7 @@ export function RootTabs() {
             <BlurView
               intensity={glass.blur}
               tint={glass.tint}
-              experimentalBlurMethod="dimezisBlurView"
+              blurMethod="dimezisBlurView"
               style={StyleSheet.absoluteFill}
             />
             <View style={[StyleSheet.absoluteFill, { backgroundColor: glass.bgStrong }]} />

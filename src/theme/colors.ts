@@ -1,4 +1,4 @@
-import { getTokens, type ColorTokens, type GlassTokens, type ResolvedTheme } from './tokens';
+import type { ColorTokens, GlassTokens, ResolvedTheme } from './tokens';
 import type { ThemeMode } from './types';
 
 export { getGlass, getTokens, RADIUS, SPACE } from './tokens';

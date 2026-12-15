@@ -1,21 +1,19 @@
-import { useColorScheme as useSystemColorScheme } from 'react-native';
-import { useColorScheme as useNWColorScheme } from 'nativewind';
 import * as NavigationBar from 'expo-navigation-bar';
 import { StatusBar } from 'expo-status-bar';
-import { createContext, useContext, useEffect, useRef, useState } from 'react';
-import { Platform, View } from 'react-native';
+import { vars, useColorScheme as useNWColorScheme } from 'nativewind';
+import { createContext, useContext, useEffect, useRef } from 'react';
+import { Platform, useColorScheme as useSystemColorScheme, View } from 'react-native';
 import Animated, {
   useAnimatedStyle,
   useSharedValue,
   withTiming,
 } from 'react-native-reanimated';
-import { vars } from 'nativewind';
 
 import { getTokens, resolveTheme } from './colors';
 import { getGlass } from './tokens';
 import { AmbientBackground } from '../components/AmbientBackground';
 import type { ColorTokens, ResolvedTheme } from './tokens';
-import type { ThemeContextValue, ThemeMode } from './types';
+import type { ThemeContextValue } from './types';
 import { useThemeStore } from '../store/theme';
 
 export const ThemeContext = createContext<ThemeContextValue | null>(null);
@@ -64,7 +62,6 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
   const glass = getGlass(resolved);
 
   const nw = useNWColorScheme();
-  const [overlayOpacity, setOverlayOpacity] = useState(0);
   const opacity = useSharedValue(0);
   const prevResolved = useRef<ResolvedTheme>(resolved);
 

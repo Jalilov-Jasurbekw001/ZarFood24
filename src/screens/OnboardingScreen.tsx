@@ -1,15 +1,10 @@
 import { Ionicons } from '@expo/vector-icons';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { LinearGradient } from 'expo-linear-gradient';
+import { StatusBar } from 'expo-status-bar';
 import { useTranslation } from 'react-i18next';
-import {
-  Image,
-  Pressable,
-  StyleSheet,
-  Text,
-  View,
-  useWindowDimensions,
-} from 'react-native';
+import { Image, Pressable, StyleSheet, View, useWindowDimensions } from 'react-native';
+import { Text } from '../components/Text';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { GlassContainer } from '../components/GlassContainer';
@@ -21,7 +16,7 @@ import { RADIUS, darkTokens as dark } from '../theme/tokens';
 type Props = NativeStackScreenProps<RootStackParamList, 'Onboarding'>;
 
 const ART = require('../../assets/splash-food.jpg');
-/** splash-food.jpg o'lchami: 880 × 1184. */
+/** splash-food.jpg o'lchami: 880 × 1184 — ramka ham shu nisbatda. */
 const ART_RATIO = 1184 / 880;
 
 /**
@@ -32,8 +27,11 @@ const ART_RATIO = 1184 / 880;
  */
 export function OnboardingScreen({ navigation }: Props) {
   const { t } = useTranslation();
-  const { height } = useWindowDimensions();
-  const artWidth = Math.min(height * 0.42, 360);
+  const { width, height } = useWindowDimensions();
+  // Rasm o'z nisbatini saqlaydi: ramka balandligi cheklanadi, kengligi shundan
+  // hisoblanadi. Shu bilan qora hoshiya va kesilish bo'lmaydi.
+  const artHeight = Math.min(Math.round(height * 0.44), Math.round((width - 64) * ART_RATIO));
+  const artWidth = Math.round(artHeight / ART_RATIO);
 
   /** Ikkala tugma ham ilovaning asosiy qismiga (Tabs) o'tadi. */
   const enterApp = () => {
@@ -45,6 +43,8 @@ export function OnboardingScreen({ navigation }: Props) {
 
   return (
     <View className="flex-1" style={{ backgroundColor: dark.cream }}>
+      {/* Ekran har doim qorong'i — status bar ikonkalari oq bo'lishi kerak. */}
+      <StatusBar style="light" />
       <LinearGradient
         colors={['#0F172A', '#070B16', '#0B1220']}
         locations={[0, 0.42, 1]}
@@ -82,14 +82,28 @@ export function OnboardingScreen({ navigation }: Props) {
           </View>
         </View>
 
-        <View className="flex-1 items-center justify-end">
-          <View style={{ width: artWidth, height: artWidth * ART_RATIO, ...styles.artShadow }}>
+        <View className="flex-1 items-center justify-center">
+          {/* Rasm o'zining qora foni bilan keladi — uni yumaloq ramka ichiga
+              olib, pastdan fon rangiga singdirib yuboramiz. */}
+          <View
+            style={[
+              styles.artFrame,
+              { width: artWidth, height: artHeight },
+            ]}
+          >
             <Image
               source={ART}
               resizeMode="contain"
               accessibilityIgnoresInvertColors
               style={{ width: '100%', height: '100%' }}
             />
+            <LinearGradient
+              colors={['rgba(15, 23, 42, 0)', 'rgba(15, 23, 42, 0)', 'rgba(15, 23, 42, 0.9)']}
+              locations={[0, 0.82, 1]}
+              style={StyleSheet.absoluteFill}
+              pointerEvents="none"
+            />
+            <View pointerEvents="none" style={styles.artBorder} />
           </View>
         </View>
 
@@ -163,6 +177,7 @@ const styles = StyleSheet.create({
     borderRadius: RADIUS.pill,
     borderWidth: 1,
     borderColor: 'rgba(255, 122, 0, 0.35)',
+    backgroundColor: 'rgba(255, 255, 255, 0.06)',
   },
   badgeText: {
     fontSize: 11,
@@ -170,12 +185,25 @@ const styles = StyleSheet.create({
     textTransform: 'uppercase',
     color: '#FFC59A',
   },
-  artShadow: {
+  artFrame: {
+    borderRadius: RADIUS.xl,
+    overflow: 'hidden',
+    backgroundColor: '#0B1220',
     shadowColor: '#000000',
-    shadowOpacity: 1,
-    shadowRadius: 64,
+    shadowOpacity: 0.55,
+    shadowRadius: 48,
     shadowOffset: { width: 0, height: 20 },
-    elevation: 18,
+    elevation: 16,
+  },
+  artBorder: {
+    position: 'absolute',
+    top: 0,
+    left: 0,
+    right: 0,
+    bottom: 0,
+    borderRadius: RADIUS.xl,
+    borderWidth: 1,
+    borderColor: 'rgba(255, 255, 255, 0.12)',
   },
   wordmark: {
     fontSize: 40,
