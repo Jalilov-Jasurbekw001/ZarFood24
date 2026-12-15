@@ -2,6 +2,8 @@ export type Restaurant = {
   id: string;
   name: string;
   cuisine: string;
+  /** Kategoriya filtri shu ro'yxatdan ishlaydi (bitta restoran bir nechta bo'lishi mumkin). */
+  categories: Category[];
   image: string;
   rating: number;
   reviews: number;
@@ -36,6 +38,7 @@ export const RESTAURANTS: Restaurant[] = [
     id: 'r1',
     name: 'Zarafshon Osh Markazi',
     cuisine: "O'zbek taomlari",
+    categories: ['milliy'],
     image: img('photo-1512058564366-18510be2db19'),
     rating: 4.8,
     reviews: 2140,
@@ -51,6 +54,7 @@ export const RESTAURANTS: Restaurant[] = [
     id: 'r2',
     name: 'Milliy Taomlar',
     cuisine: 'Milliy taomlar',
+    categories: ['milliy'],
     image: img('photo-1546069901-ba9599a7e63c'),
     rating: 4.6,
     reviews: 980,
@@ -66,6 +70,7 @@ export const RESTAURANTS: Restaurant[] = [
     id: 'r3',
     name: 'Burger Lab',
     cuisine: 'Fast food',
+    categories: ['fastfood'],
     image: img('photo-1568901346375-23c9450c58cd'),
     rating: 4.7,
     reviews: 1620,
@@ -81,6 +86,7 @@ export const RESTAURANTS: Restaurant[] = [
     id: 'r4',
     name: 'Lazzat Kafe',
     cuisine: "O'zbek taomlari",
+    categories: ['milliy'],
     image: img('photo-1504674900247-0877df9cc836'),
     rating: 4.5,
     reviews: 640,
@@ -96,6 +102,7 @@ export const RESTAURANTS: Restaurant[] = [
     id: 'r5',
     name: 'Shirin Dükon',
     cuisine: 'Shirinliklar',
+    categories: ['shirinlik'],
     image: img('photo-1578985545062-69928b1d9587'),
     rating: 4.9,
     reviews: 1250,
@@ -111,6 +118,7 @@ export const RESTAURANTS: Restaurant[] = [
     id: 'r6',
     name: 'Choyxona 24',
     cuisine: 'Milliy taomlar',
+    categories: ['milliy', 'ichimlik'],
     image: img('photo-1576092768241-dec231879fc3'),
     rating: 4.3,
     reviews: 120,

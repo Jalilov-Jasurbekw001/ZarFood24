@@ -2,19 +2,26 @@
   "expo": {
     "name": "ZarFood24",
     "slug": "zarfood24",
-    "version": "1.0.0",
+    "version": "1.0.2",
     "orientation": "portrait",
     "scheme": "zarfood24",
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "automatic",
     "backgroundColor": "#FFF8F0",
+    "updates": {
+      "enabled": true,
+      "url": "https://u.expo.dev/7cbe5806-1cc6-4055-97bc-63851db80dc2",
+      "runtimeVersion": {
+        "policy": "appVersion"
+      }
+    },
     "ios": {
       "supportsTablet": true,
       "bundleIdentifier": "uz.zarfood24.app"
     },
     "android": {
       "package": "uz.zarfood24.app",
-      "versionCode": 1,
+      "versionCode": 3,
       "adaptiveIcon": {
         "foregroundImage": "./assets/adaptive-icon.png",
         "backgroundColor": "#FFF8F0"

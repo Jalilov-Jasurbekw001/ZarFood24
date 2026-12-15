@@ -1,5 +1,6 @@
 import { useTranslation } from 'react-i18next';
-import { Text, View } from 'react-native';
+import { View } from 'react-native';
+import { Text } from './Text';
 
 import { formatSum } from '../lib/format';
 import { useLocaleStore } from '../store/locale';
@@ -11,9 +12,17 @@ type Props = {
   deliveryFee: number;
   total: number;
   compact?: boolean;
+  /** `false` — jami qator ko'rsatilmaydi (pastdagi fixed panelda takrorlanmasligi uchun). */
+  showTotal?: boolean;
 };
 
-export function OrderSummary({ itemsTotal, deliveryFee, total, compact = false }: Props) {
+export function OrderSummary({
+  itemsTotal,
+  deliveryFee,
+  total,
+  compact = false,
+  showTotal = true,
+}: Props) {
   const { t } = useTranslation();
   const { glass } = useTheme();
   const locale = useLocaleStore((state) => state.locale);
@@ -40,12 +49,16 @@ export function OrderSummary({ itemsTotal, deliveryFee, total, compact = false }
         )}
       </View>
 
-      <View className="my-[16px] h-[1px]" style={{ backgroundColor: glass.border }} />
+      {showTotal ? (
+        <>
+          <View className="my-[16px] h-[1px]" style={{ backgroundColor: glass.border }} />
 
-      <View className="flex-row items-center justify-between">
-        <Text className="font-bold text-[16px] text-ink">{t('common.total')}</Text>
-        <Text className="font-bold text-[16px] text-ink">{formatSum(total, locale)}</Text>
-      </View>
+          <View className="flex-row items-center justify-between">
+            <Text className="font-bold text-[16px] text-ink">{t('common.total')}</Text>
+            <Text className="font-bold text-[16px] text-ink">{formatSum(total, locale)}</Text>
+          </View>
+        </>
+      ) : null}
     </GlassCard>
   );
 }

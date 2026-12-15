@@ -4,6 +4,7 @@ import { CheckoutScreen } from '../screens/CheckoutScreen';
 import { ConfirmationScreen } from '../screens/ConfirmationScreen';
 import { PaymentScreen } from '../screens/PaymentScreen';
 import { OnboardingScreen } from '../screens/OnboardingScreen';
+import { RestaurantsScreen } from '../screens/RestaurantsScreen';
 import { RestaurantScreen } from '../screens/RestaurantScreen';
 import { TrackingScreen } from '../screens/TrackingScreen';
 import { useOnboardingStore } from '../store/onboarding';
@@ -42,6 +43,11 @@ export function RootStack() {
       <Stack.Screen name="Onboarding" component={OnboardingScreen} options={{ animation: 'fade' }} />
       <Stack.Screen name="Tabs" component={RootTabs} />
       <Stack.Screen name="Restaurant" component={RestaurantScreen} />
+      <Stack.Screen
+        name="Restaurants"
+        component={RestaurantsScreen}
+        options={{ headerShown: true, title: t('restaurants.title') }}
+      />
       <Stack.Screen
         name="Checkout"
         component={CheckoutScreen}

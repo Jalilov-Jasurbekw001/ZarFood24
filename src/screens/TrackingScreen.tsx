@@ -1,9 +1,11 @@
 import { Ionicons } from '@expo/vector-icons';
 import { useNavigation, useRoute, type RouteProp } from '@react-navigation/native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Alert, Linking, Pressable, ScrollView, Text, View } from 'react-native';
+import { Alert, Linking, Pressable, ScrollView, View } from 'react-native';
+import { Text } from '../components/Text';
 import Animated, {
   useAnimatedStyle,
   useSharedValue,
@@ -15,6 +17,7 @@ import { Button } from '../components/Button';
 import { EmptyState } from '../components/EmptyState';
 import { GlassCard, GlassContainer } from '../components/GlassContainer';
 import { formatSum } from '../lib/format';
+import { useNow } from '../lib/useNow';
 import { error as errorHaptic } from '../lib/haptics';
 import { STAGE_LABEL_KEY } from '../lib/orderStatus';
 import type { RootStackParamList } from '../navigation/types';
@@ -114,12 +117,14 @@ export function TrackingScreen() {
   const locale = useLocaleStore((state) => state.locale);
   const navigation = useNavigation<Nav>();
   const { orderId } = useRoute<Params>().params;
+  const insets = useSafeAreaInsets();
 
   const order = useOrdersStore((state) => state.orders.find((item) => item.id === orderId));
   const advanceStage = useOrdersStore((state) => state.advanceStage);
   const cancelOrder = useOrdersStore((state) => state.cancelOrder);
 
   const stage = order?.stage;
+  const now = useNow(60000);
 
   useEffect(() => {
     if (!stage || stage === 'delivered') return;
@@ -144,7 +149,7 @@ export function TrackingScreen() {
   }
 
   const stageIndex = STAGES.indexOf(stage);
-  const elapsedMinutes = Math.floor((Date.now() - order.placedAt) / 60000);
+  const elapsedMinutes = Math.floor((now - order.placedAt) / 60000);
   const etaLeft = Math.max(1, order.etaMinutes - elapsedMinutes);
   const onTheWay = stageIndex >= 2;
 
@@ -171,7 +176,11 @@ export function TrackingScreen() {
     <ScrollView overScrollMode="never"
       className="flex-1"
       showsVerticalScrollIndicator={false}
-      contentContainerStyle={{ paddingHorizontal: 16, paddingTop: 12, paddingBottom: 32 }}
+      contentContainerStyle={{
+        paddingHorizontal: 16,
+        paddingTop: 12,
+        paddingBottom: 32 + insets.bottom,
+      }}
     >
       <GlassCard padding={16} radius={RADIUS.md}>
         <View className="flex-row items-center justify-between">
@@ -262,7 +271,7 @@ export function TrackingScreen() {
       {stage === 'new' ? (
         <Button
           label={t('tracking.cancelTitle')}
-          variant="ghost"
+          variant="danger"
           size="lg"
           className="mt-[16px]"
           onPress={confirmCancel}

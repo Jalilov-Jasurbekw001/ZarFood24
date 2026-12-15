@@ -3,7 +3,8 @@ import { useNavigation } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Pressable, ScrollView, Text, TextInput, View } from 'react-native';
+import { Pressable, ScrollView, TextInput, View } from 'react-native';
+import { Text } from '../components/Text';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { GlassContainer } from '../components/GlassContainer';
@@ -126,7 +127,11 @@ export function PaymentScreen() {
     <View className="flex-1">
       <ScrollView overScrollMode="never"
         showsVerticalScrollIndicator={false}
-        contentContainerStyle={{ paddingHorizontal: 16, paddingTop: 8, paddingBottom: 150 }}
+        contentContainerStyle={{
+          paddingHorizontal: 16,
+          paddingTop: 8,
+          paddingBottom: 150 + insets.bottom,
+        }}
       >
         <Text className="mt-[4px] font-semibold text-[16px] text-ink">
           {t('payment.method')}
@@ -143,8 +148,8 @@ export function PaymentScreen() {
               className="mt-[10px] flex-row items-center rounded-card px-[14px] py-[12px]"
               style={{
                 minHeight: 60,
-                backgroundColor: glass.bg,
-                borderWidth: selected ? 2 : 1,
+                backgroundColor: selected ? colors.brandSoft : glass.bg,
+                borderWidth: 1,
                 borderColor: selected ? colors.brand : glass.border,
               }}
             >
@@ -182,7 +187,13 @@ export function PaymentScreen() {
               keyboardType="number-pad"
               maxLength={19}
               className="mt-[4px] min-h-[44px] text-[15px] text-ink"
-              style={{ fontFamily: 'Inter_400Regular' }}
+              style={{
+                fontFamily: 'Inter_400Regular',
+                backgroundColor: colors.sunken,
+                borderRadius: 12,
+                paddingHorizontal: 12,
+                paddingVertical: 10,
+              }}
             />
             {cardNumber.length > 0 && !cardOk ? (
               <Text numberOfLines={2} className="mt-[2px] text-[12px] text-bad">
@@ -201,7 +212,13 @@ export function PaymentScreen() {
               keyboardType="number-pad"
               maxLength={5}
               className="mt-[4px] min-h-[44px] text-[15px] text-ink"
-              style={{ fontFamily: 'Inter_400Regular' }}
+              style={{
+                fontFamily: 'Inter_400Regular',
+                backgroundColor: colors.sunken,
+                borderRadius: 12,
+                paddingHorizontal: 12,
+                paddingVertical: 10,
+              }}
             />
             {expiry.length >= 5 && !expiryOk ? (
               <Text numberOfLines={2} className="mt-[2px] text-[12px] text-bad">
@@ -216,7 +233,12 @@ export function PaymentScreen() {
         ) : null}
 
         <View className="mt-[16px]">
-          <OrderSummary itemsTotal={itemsTotal} deliveryFee={deliveryFee} total={total} />
+          <OrderSummary
+            itemsTotal={itemsTotal}
+            deliveryFee={deliveryFee}
+            total={total}
+            showTotal={false}
+          />
         </View>
       </ScrollView>
 
@@ -225,7 +247,7 @@ export function PaymentScreen() {
         style={{ bottom: Math.max(insets.bottom, 16) }}
       >
         <GlassContainer tone="strong" radius={RADIUS.lg} padding={16} shadow blur={40}>
-          <View className="mb-[10px] flex-row items-center justify-between">
+          <View className="mb-[16px] flex-row items-center justify-between">
             <Text className="text-[13px] text-muted">{t('common.total')}</Text>
             <Text className="font-bold text-[18px] text-ink">{formatSum(total, locale)}</Text>
           </View>

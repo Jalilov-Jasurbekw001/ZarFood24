@@ -53,8 +53,15 @@ type Props = {
   shadow?: boolean;
   /** Yuqori chetidagi yorug'lik chizig'i. */
   highlight?: boolean;
+  /**
+   * Qo'shimcha fon tint (masalan bottom sheet uchun). Blur yetarlicha
+   * to'smasa, matn o'qilishi uchun glass ustidan qo'llanadi.
+   */
+  tint?: string;
   className?: string;
   style?: StyleProp<ViewStyle>;
+  /** Balandligi cheklangan ota konteyner ichida qisqarishga ruxsat beradi. */
+  shrink?: boolean;
 };
 
 /**
@@ -79,8 +86,10 @@ export function GlassContainer({
   flat = false,
   shadow = false,
   highlight = true,
+  tint,
   className,
   style,
+  shrink = false,
 }: Props) {
   const { glass: themeGlass, blurTarget } = useTheme();
   const inModal = useContext(ModalScopeContext);
@@ -106,6 +115,7 @@ export function GlassContainer({
       className={className}
       style={[
         radii,
+        shrink && styles.shrink,
         shadow && {
           shadowColor: glass.shadowColor,
           shadowOpacity: glass.shadowOpacity,
@@ -116,7 +126,7 @@ export function GlassContainer({
         style,
       ]}
     >
-      <View style={[styles.clip, radii]}>
+      <View style={[styles.clip, radii, shrink && styles.shrink]}>
         {withBlur ? (
           <BlurView
             intensity={intensity}
@@ -138,6 +148,12 @@ export function GlassContainer({
             },
           ]}
         />
+        {tint ? (
+          <View
+            pointerEvents="none"
+            style={[StyleSheet.absoluteFill, { backgroundColor: tint, ...radii }]}
+          />
+        ) : null}
         {highlight ? (
           <View
             pointerEvents="none"
@@ -147,7 +163,7 @@ export function GlassContainer({
             ]}
           />
         ) : null}
-        <View style={{ padding: padding as number }}>{children}</View>
+        <View style={[{ padding: padding as number }, shrink && styles.shrink]}>{children}</View>
       </View>
     </View>
   );
@@ -163,5 +179,6 @@ export const GLASS_SPACE = SPACE;
 
 const styles = StyleSheet.create({
   clip: { overflow: 'hidden' },
+  shrink: { flexShrink: 1, minHeight: 0 },
   highlight: { position: 'absolute', top: 0, left: 0, right: 0, height: 1 },
 });

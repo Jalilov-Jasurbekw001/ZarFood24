@@ -1,17 +1,19 @@
 import { Ionicons } from '@expo/vector-icons';
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
   Modal,
+  PanResponder,
   Pressable,
   ScrollView,
   StyleSheet,
-  Text,
   View,
   useWindowDimensions,
 } from 'react-native';
+import { Text } from './Text';
 import Animated, {
   runOnJS,
+  runOnUI,
   useAnimatedStyle,
   useSharedValue,
   withTiming,
@@ -36,16 +38,24 @@ type Props = {
 };
 
 const DURATION = 220;
+/** Pastga shu masofadan ko'p surilsa oyna yopiladi. */
+const CLOSE_DISTANCE = 120;
 /** Sheet pastki paneli (qty + total + CTA) uchun joy. */
 const FOOTER_SPACE = 256;
 
 const styles = StyleSheet.create({
+  /** Panel o'rami: tashqi bosish Pressable'iga yo'l bermaslik uchun. */
+  panelWrap: {
+    maxHeight: '85%',
+  },
   /** Sheet tepasidagi ushlagich (drag handle). */
   handleWrap: {
     position: 'absolute',
-    top: 8,
+    top: 0,
     left: 0,
     right: 0,
+    height: 26,
+    paddingTop: 8,
     alignItems: 'center',
     zIndex: 2,
   },
@@ -76,15 +86,30 @@ export function DishSheet({ dish, onClose, onAdd }: Props) {
   const [selected, setSelected] = useState<string[]>([]);
   const [favorite, setFavorite] = useState(false);
   const [mounted, setMounted] = useState(false);
-  const [current, setCurrent] = useState<Dish | null>(null);
+  const [current, setCurrent] = useState<Dish | null>(dish);
+  const [lastDish, setLastDish] = useState<Dish | null>(dish);
+
+  // `dish` prop'i o'zgarsa, tanlovni render paytida yangilaymiz (effektsiz).
+  if (dish !== lastDish) {
+    setLastDish(dish);
+    if (dish) {
+      setCurrent(dish);
+      setQty(1);
+      setSelected([]);
+      setFavorite(false);
+    }
+  }
+
+  // Ochilganda modalni ko'rsatamiz; yopilganda animatsiya tugagach effekt o'chiradi.
+  if (dish && !mounted) {
+    setMounted(true);
+  }
 
   const translateY = useSharedValue(height);
   const backdrop = useSharedValue(0);
 
   useEffect(() => {
     if (dish) {
-      setCurrent(dish);
-      setMounted(true);
       translateY.value = height;
       translateY.value = withTiming(0, { duration: DURATION });
       backdrop.value = withTiming(0.45, { duration: DURATION });
@@ -95,12 +120,6 @@ export function DishSheet({ dish, onClose, onAdd }: Props) {
       });
     }
   }, [dish, height, translateY, backdrop]);
-
-  useEffect(() => {
-    setQty(1);
-    setSelected([]);
-    setFavorite(false);
-  }, [dish]);
 
   const toggle = (modifierId: string) => {
     setSelected((prev) =>
@@ -115,6 +134,49 @@ export function DishSheet({ dish, onClose, onAdd }: Props) {
   }));
 
   const backdropStyle = useAnimatedStyle(() => ({ opacity: backdrop.value }));
+
+  /** Ushlagichdan pastga surish (swipe) — oynani yopadi. */
+  const dragStart = useSharedValue(0);
+  const panResponder = useMemo(
+    () =>
+      PanResponder.create({
+        onMoveShouldSetPanResponder: (_, gesture) =>
+          gesture.dy > 6 && Math.abs(gesture.dy) > Math.abs(gesture.dx),
+        onPanResponderGrant: () => {
+          runOnUI(() => {
+            'worklet';
+            dragStart.value = translateY.value;
+          })();
+        },
+        onPanResponderMove: (_, gesture) => {
+          runOnUI((deltaY: number) => {
+            'worklet';
+            const next = Math.max(0, dragStart.value + deltaY);
+            translateY.value = next;
+            backdrop.value = 0.45 * Math.max(0, 1 - next / 320);
+          })(gesture.dy);
+        },
+        onPanResponderRelease: (_, gesture) => {
+          runOnUI((velocityY: number) => {
+            'worklet';
+            if (translateY.value > CLOSE_DISTANCE || velocityY > 0.8) {
+              runOnJS(onClose)();
+              return;
+            }
+            translateY.value = withTiming(0, { duration: DURATION });
+            backdrop.value = withTiming(0.45, { duration: DURATION });
+          })(gesture.vy);
+        },
+        onPanResponderTerminate: () => {
+          runOnUI(() => {
+            'worklet';
+            translateY.value = withTiming(0, { duration: DURATION });
+            backdrop.value = withTiming(0.45, { duration: DURATION });
+          })();
+        },
+      }),
+    [onClose, translateY, backdrop, dragStart],
+  );
 
   const modifiersTotal = current
     ? current.modifiers
@@ -135,18 +197,20 @@ export function DishSheet({ dish, onClose, onAdd }: Props) {
       <ModalScope>
         <View className="flex-1 justify-end">
         <Animated.View
-          style={[backdropStyle, { backgroundColor: glass.scrim }]}
-          className="absolute bottom-0 left-0 right-0 top-0"
-        >
-          <Pressable
-            onPress={onClose}
-            accessibilityRole="button"
-            accessibilityLabel={t('common.close')}
-            className="flex-1"
-          />
-        </Animated.View>
+          pointerEvents="none"
+          style={[StyleSheet.absoluteFill, backdropStyle, { backgroundColor: glass.scrim }]}
+        />
 
-        <Animated.View style={[{ maxHeight: '85%' }, panelStyle]}>
+        {/* Sheet tashqarisiga bosilsa oyna yopiladi. */}
+        <Pressable
+          onPress={onClose}
+          accessibilityRole="button"
+          accessibilityLabel={t('common.close')}
+          style={StyleSheet.absoluteFill}
+        />
+
+        {/* Panel o'zi bosishni ushlab qoladi — tashqi Pressable'ga o'tmaydi. */}
+        <Animated.View style={[styles.panelWrap, panelStyle]}>
           <GlassContainer tone="strong" edge="top" radius={RADIUS.xl} padding={0} blur={48} shadow>
             {current ? (
               <>
@@ -157,7 +221,7 @@ export function DishSheet({ dish, onClose, onAdd }: Props) {
                   contentContainerStyle={{ paddingBottom: 16 }}
                 >
                   <View>
-                    <View pointerEvents="none" style={styles.handleWrap}>
+                    <View {...panResponder.panHandlers} style={styles.handleWrap}>
                       <View style={[styles.handle, { backgroundColor: glass.borderStrong }]} />
                     </View>
                     <RemoteImage
@@ -257,8 +321,10 @@ export function DishSheet({ dish, onClose, onAdd }: Props) {
                               onPress={() => toggle(modifier.id)}
                               accessibilityRole="checkbox"
                               accessibilityState={{ checked: active }}
-                              className="mt-[8px]"
-                              style={({ pressed }) => ({ opacity: pressed ? 0.9 : 1 })}
+                              style={({ pressed }) => ({
+                                marginTop: 8,
+                                opacity: pressed ? 0.9 : 1,
+                              })}
                             >
                               <GlassContainer
                                 tone={active ? 'accent' : 'default'}

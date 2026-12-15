@@ -2,7 +2,8 @@ import { Ionicons } from '@expo/vector-icons';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Alert, Animated, Pressable, ScrollView, Text, View } from 'react-native';
+import { Alert, Animated, Pressable, ScrollView, TextInput, View } from 'react-native';
+import { Text } from '../components/Text';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Button } from '../components/Button';
@@ -18,7 +19,7 @@ import { formatEta, formatNumber, formatSum } from '../lib/format';
 import { light } from '../lib/haptics';
 import { useMockLoading } from '../lib/useMockLoading';
 import { RESTAURANTS } from '../mock/restaurants';
-import type { Dish } from '../mock/restaurants';
+import type { Category, Dish } from '../mock/restaurants';
 import type { RootStackParamList } from '../navigation/types';
 import { findLine, selectCount, selectTotal, useCartStore } from '../store/cart';
 import { useLocaleStore } from '../store/locale';
@@ -31,9 +32,47 @@ type Props = NativeStackScreenProps<RootStackParamList, 'Restaurant'>;
 const TOAST_DURATION = 2000;
 const SKELETON_ROWS = [0, 1, 2, 3];
 
+/** Menyu filtri: ixcham pill (katta kategoriya doiralari bu yerda og'ir). */
+function MenuPill({
+  label,
+  active,
+  onPress,
+}: {
+  label: string;
+  active: boolean;
+  onPress: () => void;
+}) {
+  const { colors } = useTheme();
+  return (
+    <Pressable
+      onPress={onPress}
+      accessibilityRole="button"
+      accessibilityState={{ selected: active }}
+      style={({ pressed }) => ({
+        height: 36,
+        justifyContent: 'center',
+        borderRadius: RADIUS.pill,
+        paddingHorizontal: 16,
+        borderWidth: 1,
+        backgroundColor: active ? colors.brandSoft : colors.sunken,
+        borderColor: active ? colors.brand : 'transparent',
+        opacity: pressed ? 0.85 : 1,
+      })}
+    >
+      <Text
+        numberOfLines={1}
+        className="font-medium text-[13px]"
+        style={{ color: active ? colors.brandInk : colors.muted }}
+      >
+        {label}
+      </Text>
+    </Pressable>
+  );
+}
+
 export function RestaurantScreen({ route, navigation }: Props) {
   const { t } = useTranslation();
-  const { colors, glass } = useTheme();
+  const { colors, resolved } = useTheme();
   const locale = useLocaleStore((state) => state.locale);
   const insets = useSafeAreaInsets();
   const { restaurantId } = route.params;
@@ -44,8 +83,10 @@ export function RestaurantScreen({ route, navigation }: Props) {
 
   const [sheetDish, setSheetDish] = useState<Dish | null>(null);
   const [drawerOpen, setDrawerOpen] = useState(false);
+  const [activeGroup, setActiveGroup] = useState<Category | null>(null);
+  const [query, setQuery] = useState('');
   const [toastVisible, setToastVisible] = useState(false);
-  const toastOpacity = useRef(new Animated.Value(0)).current;
+  const [toastOpacity] = useState(() => new Animated.Value(0));
   const toastTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const lines = useCartStore((state) => state.lines);
@@ -78,7 +119,7 @@ export function RestaurantScreen({ route, navigation }: Props) {
         <Button
           label={t('common.back')}
           onPress={() => navigation.goBack()}
-                            className="mt-[16px] w-[180px]"
+          className="mt-[16px] w-[180px]"
         />
       </SafeAreaView>
     );
@@ -136,6 +177,24 @@ export function RestaurantScreen({ route, navigation }: Props) {
     commitAdd(dish, modifierIds, qty);
   };
 
+  /** Qidiruv va kategoriya birgalikda ishlaydi. */
+  const trimmedQuery = query.trim().toLowerCase();
+  const filteredSections = groups
+    .filter((section) => !activeGroup || section.group === activeGroup)
+    .map((section) => ({
+      ...section,
+      dishes: trimmedQuery
+        ? section.dishes.filter(
+            (dish) =>
+              dish.name.toLowerCase().includes(trimmedQuery) ||
+              dish.description.toLowerCase().includes(trimmedQuery),
+          )
+        : section.dishes,
+    }))
+    .filter((section) => section.dishes.length > 0);
+  const dishCount = filteredSections.reduce((sum, section) => sum + section.dishes.length, 0);
+  const isFiltering = trimmedQuery.length > 0 || activeGroup !== null;
+
   const showCartBar = cartCount > 0 && cartRestaurantId === restaurant.id;
   const delivery =
     restaurant.deliveryFee === 0
@@ -152,6 +211,7 @@ export function RestaurantScreen({ route, navigation }: Props) {
     <View className="flex-1">
       <ScrollView overScrollMode="never"
         showsVerticalScrollIndicator={false}
+        keyboardShouldPersistTaps="handled"
         contentContainerStyle={{ paddingBottom: showCartBar ? 136 : 32 }}
       >
         {loading ? (
@@ -221,6 +281,8 @@ export function RestaurantScreen({ route, navigation }: Props) {
             <GlassCard
               padding={16}
               style={{ marginHorizontal: 16, marginTop: -40, borderRadius: RADIUS.lg }}
+              // Dark'da karta rasm ustida shaffof qoladi — matn o'qilishi uchun tint.
+              tint={resolved === 'dark' ? 'rgba(8, 12, 24, 0.78)' : undefined}
             >
               <View className="flex-row items-center">
                 <Text
@@ -257,14 +319,94 @@ export function RestaurantScreen({ route, navigation }: Props) {
               </Text>
             </GlassCard>
 
+            {groups.length > 0 ? (
+              <>
+                <View className="mt-[16px] px-[16px]">
+                  <View
+                    className="h-[44px] flex-row items-center rounded-pill px-[16px]"
+                    style={{ backgroundColor: colors.sunken }}
+                  >
+                    <Ionicons name="search" size={17} color={colors.muted} />
+                    <TextInput
+                      value={query}
+                      onChangeText={setQuery}
+                      placeholder={t('restaurant.searchPlaceholder')}
+                      placeholderTextColor={colors.muted}
+                      className="ml-[8px] flex-1 text-[14px] text-ink"
+                      style={{ fontFamily: 'Inter_400Regular' }}
+                      returnKeyType="search"
+                      accessibilityLabel={t('restaurant.searchPlaceholder')}
+                    />
+                    {query.length > 0 ? (
+                      <Pressable
+                        onPress={() => setQuery('')}
+                        hitSlop={8}
+                        accessibilityRole="button"
+                        accessibilityLabel={t('home.clearSearch')}
+                        className="h-[32px] w-[32px] items-center justify-center"
+                      >
+                        <Ionicons name="close-circle" size={18} color={colors.muted} />
+                      </Pressable>
+                    ) : null}
+                  </View>
+                </View>
+
+                <ScrollView
+                  horizontal
+                  showsHorizontalScrollIndicator={false}
+                  style={{ flexGrow: 0, flexShrink: 0 }}
+                  contentContainerStyle={{ paddingHorizontal: 16, paddingTop: 12, gap: 8 }}
+                >
+                  <MenuPill
+                    label={t('restaurant.allDishes')}
+                    active={activeGroup === null}
+                    onPress={() => {
+                      light();
+                      setActiveGroup(null);
+                    }}
+                  />
+                  {groups.map((section) => (
+                    <MenuPill
+                      key={section.group}
+                      label={t(`categories.${section.group}`)}
+                      active={activeGroup === section.group}
+                      onPress={() => {
+                        light();
+                        setActiveGroup((current) =>
+                          current === section.group ? null : section.group,
+                        );
+                      }}
+                    />
+                  ))}
+                </ScrollView>
+
+                {isFiltering && dishCount > 0 ? (
+                  <Text className="mt-[16px] px-[16px] text-[12px] text-muted">
+                    {t('restaurant.found', { count: dishCount })}
+                  </Text>
+                ) : null}
+              </>
+            ) : null}
+
             {groups.length === 0 ? (
               <EmptyState
                 icon="restaurant-outline"
                 title={t('restaurant.emptyMenu')}
                 text={t('restaurant.emptyMenuText')}
               />
+            ) : filteredSections.length === 0 ? (
+              <EmptyState
+                icon="search-outline"
+                title={t('restaurant.dishNotFound')}
+                text={t('restaurant.dishNotFoundText')}
+                actionLabel={t('common.clear')}
+                onAction={() => {
+                  setQuery('');
+                  setActiveGroup(null);
+                }}
+              />
             ) : (
-              groups.map((section) => (
+              filteredSections.map((section) => (
                 <View key={section.group} className="mt-[24px]">
                   <Text
                     numberOfLines={1}
@@ -276,34 +418,33 @@ export function RestaurantScreen({ route, navigation }: Props) {
                   {section.dishes.map((dish) => {
                     const line = findLine(lines, dish.id);
                     return (
-                      <Pressable
-                        key={dish.id}
-                        onPress={() => setSheetDish(dish)}
-                        accessibilityRole="button"
-                        accessibilityLabel={dish.name}
-                        style={({ pressed }) => ({
-                          marginHorizontal: 16,
-                          marginTop: 8,
-                          opacity: pressed ? 0.9 : 1,
-                        })}
-                      >
+                      <View key={dish.id} style={{ marginHorizontal: 16, marginTop: 8 }}>
                         <GlassContainer flat padding={16} radius={RADIUS.md}>
                           <View className="flex-row items-start">
                             <View className="mr-[16px] flex-1">
-                              <Text
-                                numberOfLines={2}
-                                ellipsizeMode="tail"
-                                className="font-semibold text-[15px] text-ink"
+                              {/* Ichma-ich <button> bo'lmasligi uchun matn va rasm alohida. */}
+                              <Pressable
+                                onPress={() => setSheetDish(dish)}
+                                accessibilityRole="button"
+                                accessibilityLabel={dish.name}
+                                style={({ pressed }) => ({ opacity: pressed ? 0.9 : 1 })}
                               >
-                                {dish.name}
-                              </Text>
-                              <Text
-                                numberOfLines={1}
-                                ellipsizeMode="tail"
-                                className="mt-[4px] text-[13px] text-muted"
-                              >
-                                {dish.description}
-                              </Text>
+                                <Text
+                                  numberOfLines={2}
+                                  ellipsizeMode="tail"
+                                  className="font-semibold text-[15px] text-ink"
+                                >
+                                  {dish.name}
+                                </Text>
+                                <Text
+                                  numberOfLines={1}
+                                  ellipsizeMode="tail"
+                                  className="mt-[4px] text-[13px] text-muted"
+                                >
+                                  {dish.description}
+                                </Text>
+                              </Pressable>
+
                               <View className="mt-[8px] flex-row items-center">
                                 <Text className="font-semibold text-[14px] text-ink">
                                   {formatSum(dish.price, locale)}
@@ -312,31 +453,34 @@ export function RestaurantScreen({ route, navigation }: Props) {
                                   {t('dish.weight', { grams: dish.weightG })}
                                 </Text>
                               </View>
-                            </View>
 
-                            <View style={{ width: 88, height: 88 }}>
-                              <RemoteImage
-                                uri={dish.image}
-                                style={{ width: 88, height: 88, borderRadius: RADIUS.md }}
-                                iconSize={24}
-                                transition={120}
-                              />
+                              {/* Stepper matn ustunida — rasm ustida taomni to'smaydi. */}
                               {line ? (
-                                <View
-                                  className="absolute -bottom-[8px] -right-[8px] rounded-pill p-[2px]"
-                                  style={{
-                                    backgroundColor: glass.bgStrong,
-                                    borderWidth: 1,
-                                    borderColor: glass.borderStrong,
-                                  }}
-                                >
+                                <View className="mt-[8px] self-start">
                                   <QtyStepper
                                     value={line.qty}
                                     onMinus={() => setQty(line.lineId, line.qty - 1)}
                                     onPlus={() => setQty(line.lineId, line.qty + 1)}
                                   />
                                 </View>
-                              ) : (
+                              ) : null}
+                            </View>
+
+                            <View style={{ width: 88, height: 88 }}>
+                              <Pressable
+                                onPress={() => setSheetDish(dish)}
+                                accessibilityRole="button"
+                                accessibilityLabel={`${dish.name} — ${t('restaurant.view')}`}
+                                style={({ pressed }) => ({ opacity: pressed ? 0.9 : 1 })}
+                              >
+                                <RemoteImage
+                                  uri={dish.image}
+                                  style={{ width: 88, height: 88, borderRadius: RADIUS.md }}
+                                  iconSize={24}
+                                  transition={120}
+                                />
+                              </Pressable>
+                              {line ? null : (
                                 <Pressable
                                   onPress={() => addWithConfirm(dish, [], 1)}
                                   hitSlop={8}
@@ -359,7 +503,7 @@ export function RestaurantScreen({ route, navigation }: Props) {
                             </View>
                           </View>
                         </GlassContainer>
-                      </Pressable>
+                      </View>
                     );
                   })}
                 </View>

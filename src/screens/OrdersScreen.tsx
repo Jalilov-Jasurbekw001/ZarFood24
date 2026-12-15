@@ -5,13 +5,16 @@ import { useNavigation } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { memo, useCallback, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Alert, FlatList, Pressable, Text, View } from 'react-native';
+import { Alert, FlatList, View } from 'react-native';
+import { Text } from '../components/Text';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { Button } from '../components/Button';
 import { EmptyState } from '../components/EmptyState';
 import { GlassContainer } from '../components/GlassContainer';
 import { PressableScale } from '../components/PressableScale';
 import { formatDate, formatSum } from '../lib/format';
+import { useNow } from '../lib/useNow';
 import { error as errorHaptic, light } from '../lib/haptics';
 import { STAGE_LABEL_KEY } from '../lib/orderStatus';
 import type { RootStackParamList, TabParamList } from '../navigation/types';
@@ -62,8 +65,8 @@ const OrderRow = memo(function OrderRow({
   return (
     <GlassContainer flat padding={16} radius={RADIUS.md} className="mb-[8px]">
       <PressableScale onPress={() => onOpen(order.id)} accessibilityLabel={order.id}>
-        <View className="flex-row items-center">
-          <View className="h-[48px] w-[48px] items-center justify-center rounded-[12px] bg-sunken">
+        <View className="flex-row items-start">
+          <View className="h-[48px] w-[48px] items-center justify-center rounded-[16px] bg-sunken">
             <Ionicons name="receipt-outline" size={22} color={colors.ink} />
           </View>
 
@@ -76,13 +79,16 @@ const OrderRow = memo(function OrderRow({
               {order.restaurantName ?? t('orders.notAvailable')}
             </Text>
             <Text
-              numberOfLines={2}
+              numberOfLines={1}
               ellipsizeMode="tail"
               className="mt-[2px] text-[13px] text-muted"
             >
               {`${formatDate(order.placedAt, locale)} · ${t('orders.dishes', {
                 count: dishesCount,
-              })} · ${formatSum(order.total, locale)}`}
+              })}`}
+            </Text>
+            <Text numberOfLines={1} className="mt-[4px] font-semibold text-[14px] text-ink">
+              {formatSum(order.total, locale)}
             </Text>
           </View>
 
@@ -101,23 +107,18 @@ const OrderRow = memo(function OrderRow({
         </View>
       </PressableScale>
 
-      <Pressable
+      <Button
+        label={t('orders.reorder')}
+        variant="ghost"
+        className="mt-[8px]"
         onPress={() => onReorder(order)}
-        accessibilityRole="button"
-        accessibilityLabel={t('orders.reorder')}
-        className="mt-[10px] h-[44px] items-center justify-center rounded-btn border border-brand"
-      >
-        <Text numberOfLines={2} className="font-semibold text-[13px] text-brand-ink">
-          {t('orders.reorder')}
-        </Text>
-      </Pressable>
+      />
     </GlassContainer>
   );
 });
 
 export function OrdersScreen() {
   const { t } = useTranslation();
-  const { colors } = useTheme();
   const locale = useLocaleStore((state) => state.locale);
   const navigation = useNavigation<OrdersNav>();
   const insets = useSafeAreaInsets();
@@ -125,6 +126,7 @@ export function OrdersScreen() {
   const activeOrderId = useOrdersStore((state) => state.activeOrderId);
   const addLine = useCartStore((state) => state.addLine);
   const reorderLock = useRef(false);
+  const now = useNow(60000);
 
   const activeOrder = orders.find((order) => order.id === activeOrderId);
   const active = activeOrder && activeOrder.stage !== 'delivered' ? activeOrder : undefined;
@@ -132,7 +134,7 @@ export function OrdersScreen() {
   const rows = buildRows(past, locale);
 
   const etaLeft = active
-    ? Math.max(1, active.etaMinutes - Math.floor((Date.now() - active.placedAt) / 60000))
+    ? Math.max(1, active.etaMinutes - Math.floor((now - active.placedAt) / 60000))
     : 0;
 
   const reorder = useCallback(
@@ -178,7 +180,7 @@ export function OrdersScreen() {
         ]);
       }
     },
-    [addLine, navigation],
+    [addLine, navigation, t],
   );
 
   const openOrder = useCallback(
@@ -217,48 +219,37 @@ export function OrdersScreen() {
         contentContainerStyle={{
           paddingHorizontal: 16,
           paddingTop: insets.top + 16,
-          paddingBottom: 112,
+          // Floating tab bar balandligi 72 + pastki inset + 16 bo'shliq.
+          paddingBottom: 88 + Math.max(insets.bottom, 16),
         }}
         ListHeaderComponent={
           <>
             <Text className="mb-[16px] font-bold text-[24px] text-ink">{t('nav.orders')}</Text>
             {active ? (
             <GlassContainer tone="accent" padding={16} radius={RADIUS.md} className="mb-[8px]">
-              <View className="flex-row items-center">
-                <View className="mr-[10px] flex-1">
-                  <View className="self-start rounded-pill bg-sunken px-[10px] py-[3px]">
-                    <Text
-                      numberOfLines={1}
-                      className="font-semibold text-[11px] text-ink"
-                    >
-                      {t(STAGE_LABEL_KEY[active.stage])}
-                    </Text>
-                  </View>
-                  <Text
-                    numberOfLines={1}
-                    className="mt-[6px] font-semibold text-[15px] text-ink"
-                  >
-                    {active.id}
-                  </Text>
-                  <Text numberOfLines={1} className="mt-[2px] text-[13px] text-muted">
-                    {t('status.eta', { min: etaLeft })}
+              <View className="flex-row items-center justify-between">
+                <View className="rounded-pill bg-sunken px-[10px] py-[3px]">
+                  <Text numberOfLines={1} className="font-semibold text-[11px] text-ink">
+                    {t(STAGE_LABEL_KEY[active.stage])}
                   </Text>
                 </View>
-                <Pressable
-                  onPress={() => navigation.navigate('Tracking', { orderId: active.id })}
-                  accessibilityRole="button"
-                  accessibilityLabel={t('orders.tracking')}
-                  className="h-[48px] items-center justify-center rounded-btn bg-brand px-[14px]"
-                >
-                  <Text
-                    numberOfLines={1}
-                    className="font-semibold text-[13px]"
-                    style={{ color: colors.onBrand }}
-                  >
-                    {t('orders.tracking')}
-                  </Text>
-                </Pressable>
+                <Text numberOfLines={1} className="ml-[8px] text-[12px] text-muted">
+                  {active.id}
+                </Text>
               </View>
+
+              <Text numberOfLines={1} className="mt-[8px] font-semibold text-[16px] text-ink">
+                {active.restaurantName ?? active.id}
+              </Text>
+              <Text numberOfLines={1} className="mt-[2px] text-[13px] text-muted">
+                {t('status.eta', { min: etaLeft })}
+              </Text>
+
+              <Button
+                label={t('orders.tracking')}
+                className="mt-[12px]"
+                onPress={() => navigation.navigate('Tracking', { orderId: active.id })}
+              />
             </GlassContainer>
             ) : null}
           </>
@@ -274,16 +265,12 @@ export function OrdersScreen() {
         }
         ListFooterComponent={
           past.length > 0 ? (
-            <Pressable
+            <Button
+              label={t('orders.clearAll')}
+              variant="ghost"
+              className="mt-[16px]"
               onPress={clearHistory}
-              accessibilityRole="button"
-              accessibilityLabel={t('orders.clearAll')}
-              className="mt-[16px] h-[48px] items-center justify-center rounded-btn border border-line"
-            >
-              <Text numberOfLines={2} className="font-semibold text-[14px] text-brand-ink">
-                {t('orders.clearAll')}
-              </Text>
-            </Pressable>
+            />
           ) : undefined
         }
         renderItem={({ item }) =>

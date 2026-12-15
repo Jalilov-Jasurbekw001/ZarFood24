@@ -1,6 +1,7 @@
 import { Ionicons } from '@expo/vector-icons';
 import React, { Component, type ErrorInfo, type ReactNode } from 'react';
-import { Pressable, Text, View } from 'react-native';
+import { Pressable, View } from 'react-native';
+import { Text } from './Text';
 
 import i18n from '../i18n';
 import { ThemeContext } from '../theme/ThemeContext';

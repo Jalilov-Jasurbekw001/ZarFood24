@@ -1,6 +1,9 @@
+import type { Category } from '../mock/restaurants';
+
 export type RootStackParamList = {
   Onboarding: undefined;
   Tabs: undefined;
+  Restaurants: { category?: Category } | undefined;
   Restaurant: { restaurantId: string };
   Checkout: undefined;
   Payment: undefined;

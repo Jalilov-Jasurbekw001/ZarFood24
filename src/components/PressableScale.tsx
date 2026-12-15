@@ -40,10 +40,10 @@ export function PressableScale({
       onPress={onPress}
       disabled={disabled}
       onPressIn={() => {
-        value.value = withTiming(scale, { duration: 120 });
+        value.set(withTiming(scale, { duration: 120 }));
       }}
       onPressOut={() => {
-        value.value = withTiming(1, { duration: 120 });
+        value.set(withTiming(1, { duration: 120 }));
       }}
       accessibilityRole={accessibilityRole}
       accessibilityLabel={accessibilityLabel}
