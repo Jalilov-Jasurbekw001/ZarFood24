@@ -124,7 +124,7 @@ export function PaymentScreen() {
 
   return (
     <View className="flex-1">
-      <ScrollView
+      <ScrollView overScrollMode="never"
         showsVerticalScrollIndicator={false}
         contentContainerStyle={{ paddingHorizontal: 16, paddingTop: 8, paddingBottom: 150 }}
       >
@@ -174,7 +174,7 @@ export function PaymentScreen() {
             <Text className="font-semibold text-[13px] text-muted">
               {t('payment.cardNumber')}
             </Text>
-            <TextInput
+            <TextInput underlineColorAndroid="transparent"
               value={cardNumber}
               onChangeText={(text) => setCardNumber(formatCardNumber(text))}
               placeholder={t('payment.cardNumberPlaceholder')}
@@ -193,7 +193,7 @@ export function PaymentScreen() {
             <Text className="mt-[8px] font-semibold text-[13px] text-muted">
               {t('payment.expiry')}
             </Text>
-            <TextInput
+            <TextInput underlineColorAndroid="transparent"
               value={expiry}
               onChangeText={(text) => setExpiry(formatExpiry(text))}
               placeholder={t('payment.expiryPlaceholder')}

@@ -168,7 +168,7 @@ export function TrackingScreen() {
   };
 
   return (
-    <ScrollView
+    <ScrollView overScrollMode="never"
       className="flex-1"
       showsVerticalScrollIndicator={false}
       contentContainerStyle={{ paddingHorizontal: 16, paddingTop: 12, paddingBottom: 32 }}

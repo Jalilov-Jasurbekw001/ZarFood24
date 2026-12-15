@@ -138,7 +138,7 @@ export function HomeScreen() {
 
   return (
     <SafeAreaView edges={['top']} className="flex-1">
-      <ScrollView
+      <ScrollView overScrollMode="never"
         showsVerticalScrollIndicator={false}
         keyboardShouldPersistTaps="handled"
         contentContainerStyle={{ paddingBottom: 96 }}
@@ -206,7 +206,7 @@ export function HomeScreen() {
           <GlassContainer radius={RADIUS.pill} padding={0} style={{ marginTop: 16 }}>
             <View className="h-[48px] flex-row items-center px-[16px]">
               <Ionicons name="search" size={18} color={colors.muted} />
-              <TextInput
+              <TextInput underlineColorAndroid="transparent"
                 value={query}
                 onChangeText={setQuery}
                 placeholder={t('home.searchPlaceholder')}
@@ -314,7 +314,7 @@ export function HomeScreen() {
                 {t('home.categories')}
               </Text>
             </View>
-            <ScrollView
+            <ScrollView overScrollMode="never"
               horizontal
               showsHorizontalScrollIndicator={false}
               contentContainerStyle={{
@@ -366,7 +366,7 @@ export function HomeScreen() {
                     ))}
                   </View>
                 ) : (
-                  <FlatList
+                  <FlatList overScrollMode="never"
                     horizontal
                     data={restaurants}
                     keyExtractor={(item) => item.id}

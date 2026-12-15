@@ -5,6 +5,9 @@
  * komponentlarga uzatiladi.
  */
 
+import type { ComponentRef, RefObject } from 'react';
+import type { View } from 'react-native';
+
 export type ThemeMode = 'light' | 'dark' | 'system';
 export type ResolvedTheme = 'light' | 'dark';
 
@@ -84,4 +87,12 @@ export interface ThemeContextValue {
   colors: ColorTokens;
   glass: GlassTokens;
   setMode: (mode: ThemeMode) => void;
+  /**
+   * Android blur maqsadi: ThemeProvider ambient fonni BlurTargetView bilan
+   * o'rab, refni shu yerga beradi. Barcha BlurView'lar (GlassContainer, tab
+   * bar) `blurTarget` sifatida aynan shu refni oladi — docs talab qilgan
+   * "bitta target, ko'p blur" namunasi. Android'da blur shu refsiz ishlamaydi;
+   * iOS/web'da ref ishlatilmaydi (null qolishi mumkin).
+   */
+  blurTarget: RefObject<ComponentRef<typeof View> | null>;
 }

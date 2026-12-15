@@ -119,14 +119,14 @@ export function CheckoutScreen() {
       behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
       keyboardVerticalOffset={Platform.OS === 'ios' ? 88 : 0}
     >
-      <ScrollView
+      <ScrollView overScrollMode="never"
         ref={scrollRef}
         showsVerticalScrollIndicator={false}
         keyboardShouldPersistTaps="handled"
         contentContainerStyle={{ paddingHorizontal: 16, paddingTop: 8, paddingBottom: 160 }}
       >
         <FieldCard title={t('checkout.address')}>
-          <TextInput
+          <TextInput underlineColorAndroid="transparent"
             value={address}
             onChangeText={(text) => {
               setAddress(text);
@@ -154,7 +154,7 @@ export function CheckoutScreen() {
           }}
         >
         <FieldCard title={t('checkout.phone')}>
-          <TextInput
+          <TextInput underlineColorAndroid="transparent"
             value={phone}
             onChangeText={(text) => {
               setPhone(formatPhoneInput(text));
@@ -183,7 +183,7 @@ export function CheckoutScreen() {
           }}
         >
         <FieldCard title={t('checkout.comment')}>
-          <TextInput
+          <TextInput underlineColorAndroid="transparent"
             value={comment}
             onChangeText={setComment}
             onFocus={() => scrollToField('comment')}

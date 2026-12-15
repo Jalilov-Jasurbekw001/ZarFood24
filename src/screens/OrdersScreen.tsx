@@ -210,7 +210,7 @@ export function OrdersScreen() {
 
   return (
     <View className="flex-1">
-      <FlatList
+      <FlatList overScrollMode="never"
         data={rows}
         keyExtractor={(item) => item.key}
         showsVerticalScrollIndicator={false}

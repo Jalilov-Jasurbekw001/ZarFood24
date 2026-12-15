@@ -18,7 +18,7 @@ import {
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Button } from '../components/Button';
-import { GlassCard, GlassContainer } from '../components/GlassContainer';
+import { GlassCard, GlassContainer, ModalScope } from '../components/GlassContainer';
 import { ListRow } from '../components/ListRow';
 import { ThemeToggle } from '../components/ThemeToggle';
 import { SectionCard } from '../components/SectionCard';
@@ -62,7 +62,8 @@ function SheetModal({
       statusBarTranslucent
       onRequestClose={onClose}
     >
-      <View className="flex-1 justify-end">
+      <ModalScope>
+        <View className="flex-1 justify-end">
         <Pressable
           style={[StyleSheet.absoluteFill, { backgroundColor: colors.scrim }]}
           onPress={onClose}
@@ -77,7 +78,8 @@ function SheetModal({
             {children}
           </View>
         </GlassContainer>
-      </View>
+        </View>
+      </ModalScope>
     </Modal>
   );
 }
@@ -185,7 +187,7 @@ export function ProfileScreen() {
 
   return (
     <View className="flex-1">
-      <ScrollView
+      <ScrollView overScrollMode="never"
         showsVerticalScrollIndicator={false}
         contentContainerStyle={{
           paddingHorizontal: 16,
@@ -301,7 +303,7 @@ export function ProfileScreen() {
         onClose={() => setProfileOpen(false)}
       >
         <Text className="font-semibold text-[13px] text-muted">{t('profile.name')}</Text>
-        <TextInput
+        <TextInput underlineColorAndroid="transparent"
           value={draftName}
           onChangeText={setDraftName}
           placeholder={t('profile.namePlaceholder')}
@@ -310,7 +312,7 @@ export function ProfileScreen() {
           style={{ fontFamily: 'Inter_400Regular' }}
         />
         <Text className="font-semibold text-[13px] text-muted">{t('profile.phone')}</Text>
-        <TextInput
+        <TextInput underlineColorAndroid="transparent"
           value={draftPhone}
           onChangeText={(text) => setDraftPhone(formatPhoneInput(text))}
           placeholder={t('checkout.phonePlaceholder')}
@@ -334,7 +336,7 @@ export function ProfileScreen() {
         onClose={() => setAddressOpen(false)}
       >
         <Text className="font-semibold text-[13px] text-muted">{t('profile.addressLabel')}</Text>
-        <TextInput
+        <TextInput underlineColorAndroid="transparent"
           value={draftAddress}
           onChangeText={setDraftAddress}
           placeholder={t('checkout.addressPlaceholder')}

@@ -33,7 +33,7 @@ const BAR_MARGIN = 16;
 
 export function RootTabs() {
   const { t } = useTranslation();
-  const { colors, glass } = useTheme();
+  const { colors, glass, blurTarget } = useTheme();
   const insets = useSafeAreaInsets();
 
   const activeOrder = useOrdersStore((state) =>
@@ -75,7 +75,9 @@ export function RootTabs() {
           borderColor: glass.border,
           backgroundColor: 'transparent',
           overflow: 'hidden',
-          elevation: 0,
+          // Web'dagi box-shadow Android'da elevation'siz chizilmaydi —
+          // shadow/* proplarining Android ekvivalenti shu.
+          elevation: 12,
           shadowColor: glass.shadowColor,
           shadowOpacity: glass.shadowOpacity,
           shadowRadius: 24,
@@ -86,7 +88,8 @@ export function RootTabs() {
             <BlurView
               intensity={glass.blur}
               tint={glass.tint}
-              experimentalBlurMethod="dimezisBlurView"
+              blurTarget={blurTarget}
+              blurMethod="dimezisBlurViewSdk31Plus"
               style={StyleSheet.absoluteFill}
             />
             <View style={[StyleSheet.absoluteFill, { backgroundColor: glass.bgStrong }]} />

@@ -49,7 +49,7 @@ export function ConfirmationScreen() {
 
   return (
     <SafeAreaView className="flex-1">
-      <ScrollView
+      <ScrollView overScrollMode="never"
         showsVerticalScrollIndicator={false}
         contentContainerStyle={{ paddingHorizontal: 16, paddingTop: 32, paddingBottom: 24 }}
       >

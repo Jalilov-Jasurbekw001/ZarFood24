@@ -1,9 +1,25 @@
 import { BlurView } from 'expo-blur';
-import type { ReactNode } from 'react';
-import { StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
+import { createContext, useContext, type ReactNode } from 'react';
+import { Platform, StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
 
 import { useTheme } from '../theme/ThemeContext';
 import { RADIUS, SPACE, darkGlass, lightGlass } from '../theme/tokens';
+
+/**
+ * Android `Modal` alohida oynada ochiladi — asosiy oynadagi BlurTargetView
+ * unga ko'rinmaydi, dimezis blur esa maqsadsiz qora/bo'sh qatlam berishi
+ * mumkin. Web/iOS'da bunday muammo yo'q (blur o'z qatlamini xiralashtiradi).
+ * Shuning uchun modal ichidagi GlassContainer'lar Android'da ataylab
+ * "flat" (tint) rejimda ishlaydi — ko'rinish web bilan deyarli bir xil,
+ * chunki tint qatlami baribir chiziladi.
+ *
+ * DishSheet/CartDrawer/ProfileSheet modallarining ichini shuni o'rab oling.
+ */
+const ModalScopeContext = createContext(false);
+
+export function ModalScope({ children }: { children: ReactNode }) {
+  return <ModalScopeContext.Provider value={true}>{children}</ModalScopeContext.Provider>;
+}
 
 export type GlassTone = 'default' | 'strong' | 'accent';
 
@@ -66,12 +82,14 @@ export function GlassContainer({
   className,
   style,
 }: Props) {
-  const { glass: themeGlass } = useTheme();
+  const { glass: themeGlass, blurTarget } = useTheme();
+  const inModal = useContext(ModalScopeContext);
   const glass = appearance === 'dark' ? darkGlass : appearance === 'light' ? lightGlass : themeGlass;
 
   const radius = borderRadius ?? radiusProp ?? RADIUS.lg;
   const intensity = intensityProp ?? blurProp ?? glass.blur;
-  const withBlur = !flat && intensity > 0;
+  // Android modal oynasida blurTarget topilmaydi — tint bilan cheklanamiz.
+  const withBlur = !flat && intensity > 0 && !(Platform.OS === 'android' && inModal);
 
   const backgroundColor =
     tone === 'accent' ? glass.accentBg : tone === 'strong' ? glass.bgStrong : glass.bg;
@@ -103,7 +121,8 @@ export function GlassContainer({
           <BlurView
             intensity={intensity}
             tint={glass.tint}
-            experimentalBlurMethod="dimezisBlurView"
+            blurTarget={blurTarget}
+            blurMethod="dimezisBlurViewSdk31Plus"
             style={StyleSheet.absoluteFill}
           />
         ) : null}

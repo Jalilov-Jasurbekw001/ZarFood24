@@ -6,7 +6,7 @@
     "orientation": "portrait",
     "scheme": "zarfood24",
     "icon": "./assets/icon.png",
-    "userInterfaceStyle": "light",
+    "userInterfaceStyle": "automatic",
     "backgroundColor": "#FFF8F0",
     "ios": {
       "supportsTablet": true,
@@ -27,6 +27,13 @@
     "plugins": [
       "expo-image",
       "expo-font",
+      "expo-status-bar",
+      [
+        "expo-navigation-bar",
+        {
+          "enforceContrast": false
+        }
+      ],
       [
         "expo-splash-screen",
         {

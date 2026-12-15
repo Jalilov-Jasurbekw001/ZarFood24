@@ -2,8 +2,16 @@ import { useColorScheme as useSystemColorScheme } from 'react-native';
 import { useColorScheme as useNWColorScheme } from 'nativewind';
 import * as NavigationBar from 'expo-navigation-bar';
 import { StatusBar } from 'expo-status-bar';
-import { createContext, useContext, useEffect, useRef, useState } from 'react';
-import { Platform, View } from 'react-native';
+import { BlurTargetView } from 'expo-blur';
+import {
+  createContext,
+  useContext,
+  useEffect,
+  useRef,
+  useState,
+  type ComponentRef,
+} from 'react';
+import { Platform, StyleSheet, View } from 'react-native';
 import Animated, {
   useAnimatedStyle,
   useSharedValue,
@@ -67,6 +75,10 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
   const [overlayOpacity, setOverlayOpacity] = useState(0);
   const opacity = useSharedValue(0);
   const prevResolved = useRef<ResolvedTheme>(resolved);
+  // Android'da dimezisBlurView faqat BlurTargetView ref'i bilan ishlaydi.
+  // Yagona target butun ekran bo'ylab — barcha glass yuzalar (karta, tab bar)
+  // shu bitta fonni (ambient gradient) blur qiladi.
+  const blurTargetRef = useRef<ComponentRef<typeof View> | null>(null);
 
   // Apply tokens to nativewind class + CSS vars (vars via root style).
   useEffect(() => {
@@ -100,6 +112,7 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
     colors: tokens,
     glass,
     setMode,
+    blurTarget: blurTargetRef,
   };
 
   return (
@@ -109,7 +122,17 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
         className={resolved === 'dark' ? 'dark' : ''}
       >
         <StatusBar style={resolved === 'dark' ? 'light' : 'dark'} />
-        <AmbientBackground />
+        {Platform.OS === 'android' ? (
+          <BlurTargetView
+            ref={blurTargetRef}
+            style={StyleSheet.absoluteFill}
+            pointerEvents="none"
+          >
+            <AmbientBackground />
+          </BlurTargetView>
+        ) : (
+          <AmbientBackground />
+        )}
         {children}
         <Animated.View
           pointerEvents="none"

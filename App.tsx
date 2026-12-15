@@ -13,8 +13,18 @@ import {
   NavigationContainer,
   type Theme,
 } from '@react-navigation/native';
-import { SafeAreaProvider } from 'react-native-safe-area-context';
-import { useMemo } from 'react';
+import * as SplashScreen from 'expo-splash-screen';
+import {
+  SafeAreaProvider,
+  initialWindowMetrics,
+} from 'react-native-safe-area-context';
+import { useEffect, useMemo } from 'react';
+
+// Splash'ni qo'lda boshqarish: aks holda u birinchi render'dayoq (hali
+// fontlar/hydration tayyor emas — bo'sh `null` daraxt) yashirinib ketadi va
+// standalone APK'da oq/krem miltillash chiqadi. Web/Expo Go'da bu lifecycle
+// yo'q, shuning uchun dev'da muammo ko'rinmaydi.
+SplashScreen.preventAutoHideAsync();
 
 import { ThemeProvider, useTheme } from './src/theme/ThemeContext';
 
@@ -53,7 +63,7 @@ export default function App() {
   // Onboarding holati diskdan o'qilmaguncha kutamiz — aks holda har ochilishda
   // splash bir zum ko'rinib ketadi.
   const hydrated = useOnboardingStore((state) => state.hydrated);
-  const [fontsLoaded] = useFonts({
+  const [fontsLoaded, fontError] = useFonts({
     Inter_400Regular,
     Inter_500Medium,
     Inter_600SemiBold,
@@ -62,12 +72,25 @@ export default function App() {
     Inter_700SemiBold: Inter_700Bold,
   });
 
-  if (!fontsLoaded || !hydrated) {
+  // Font yuklash xatosi ham "tayyor" hisoblanadi — aks holda xato bo'lsa
+  // ilova splash'da abadiy qolib ketadi (release'da buni hech kim ko'rmaydi).
+  const ready = (fontsLoaded || !!fontError) && hydrated;
+
+  useEffect(() => {
+    if (ready) {
+      SplashScreen.hideAsync().catch(() => {
+        // Splash allaqachon yashiringan bo'lishi mumkin — e'tiborsiz.
+      });
+    }
+  }, [ready]);
+
+  if (!ready) {
+    // SplashScreen.preventAutoHideAsync sabab native splash ko'rinishda qoladi.
     return null;
   }
 
   return (
-    <SafeAreaProvider>
+    <SafeAreaProvider initialMetrics={initialWindowMetrics}>
       <ThemeProvider>
         <ErrorBoundary>
           <NavigationRoot />

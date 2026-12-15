@@ -24,7 +24,7 @@ import { useLocaleStore } from '../store/locale';
 import { useTheme } from '../theme/ThemeContext';
 import { RADIUS } from '../theme/tokens';
 import { Button } from './Button';
-import { GlassCard, GlassContainer } from './GlassContainer';
+import { GlassCard, GlassContainer, ModalScope } from './GlassContainer';
 import { QtyStepper } from './QtyStepper';
 import { RemoteImage } from './RemoteImage';
 
@@ -132,7 +132,8 @@ export function DishSheet({ dish, onClose, onAdd }: Props) {
       statusBarTranslucent
       onRequestClose={onClose}
     >
-      <View className="flex-1 justify-end">
+      <ModalScope>
+        <View className="flex-1 justify-end">
         <Animated.View
           style={[backdropStyle, { backgroundColor: glass.scrim }]}
           className="absolute bottom-0 left-0 right-0 top-0"
@@ -149,7 +150,7 @@ export function DishSheet({ dish, onClose, onAdd }: Props) {
           <GlassContainer tone="strong" edge="top" radius={RADIUS.xl} padding={0} blur={48} shadow>
             {current ? (
               <>
-                <ScrollView
+                <ScrollView overScrollMode="never"
                   showsVerticalScrollIndicator={false}
                   bounces={false}
                   style={{ maxHeight: Math.max(240, height * 0.85 - FOOTER_SPACE) }}
@@ -334,7 +335,8 @@ export function DishSheet({ dish, onClose, onAdd }: Props) {
             ) : null}
           </GlassContainer>
         </Animated.View>
-      </View>
+        </View>
+      </ModalScope>
     </Modal>
   );
 }

@@ -35,7 +35,7 @@ import { useTheme } from '../theme/ThemeContext';
 import { RADIUS } from '../theme/tokens';
 import { dishUnitPrice, findDish, modifierLabels } from '../utils/menu';
 import { Button } from './Button';
-import { GlassCard, GlassContainer } from './GlassContainer';
+import { GlassCard, GlassContainer, ModalScope } from './GlassContainer';
 import { QtyStepper } from './QtyStepper';
 import { RemoteImage } from './RemoteImage';
 
@@ -155,7 +155,8 @@ export function CartDrawer({ open, onClose }: Props) {
       statusBarTranslucent
       onRequestClose={onClose}
     >
-      <View className="flex-1 justify-end">
+      <ModalScope>
+        <View className="flex-1 justify-end">
         <Animated.View
           style={[backdropStyle, { backgroundColor: glass.scrim }]}
           className="absolute bottom-0 left-0 right-0 top-0"
@@ -237,7 +238,7 @@ export function CartDrawer({ open, onClose }: Props) {
                   </GlassContainer>
                 </View>
 
-                <ScrollView
+                <ScrollView overScrollMode="never"
                   showsVerticalScrollIndicator={false}
                   style={{ maxHeight: Math.max(120, height * 0.88 - LIST_SPACE) }}
                   contentContainerStyle={{
@@ -351,7 +352,8 @@ export function CartDrawer({ open, onClose }: Props) {
             )}
           </GlassContainer>
         </Animated.View>
-      </View>
+        </View>
+      </ModalScope>
     </Modal>
   );
 }

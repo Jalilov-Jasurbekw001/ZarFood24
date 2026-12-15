@@ -150,7 +150,7 @@ export function RestaurantScreen({ route, navigation }: Props) {
 
   return (
     <View className="flex-1">
-      <ScrollView
+      <ScrollView overScrollMode="never"
         showsVerticalScrollIndicator={false}
         contentContainerStyle={{ paddingBottom: showCartBar ? 136 : 32 }}
       >

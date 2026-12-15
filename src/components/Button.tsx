@@ -67,7 +67,7 @@ export function Button({
           shadowOpacity: primary ? 0.34 : glass.shadowOpacity,
           shadowRadius: primary ? 20 : 16,
           shadowOffset: { width: 0, height: primary ? 10 : 8 },
-          elevation: primary ? 8 : 0,
+          elevation: primary ? 8 : 6,
         })}
       >
         {primary ? (
