@@ -31,14 +31,14 @@ export function CartButton({ count, onPress, inverted = false }: Props) {
       radius={RADIUS.pill}
       padding={0}
       tint={inverted ? 'rgba(8, 12, 24, 0.5)' : undefined}
-      style={{ width: 40, height: 40 }}
+      style={{ width: 44, height: 44 }}
     >
       <Pressable
         onPress={onPress}
         hitSlop={6}
         accessibilityRole="button"
         accessibilityLabel={t('home.openCart')}
-        className="relative h-[40px] w-[40px] items-center justify-center"
+        className="relative h-[44px] w-[44px] items-center justify-center"
       >
         <Ionicons
           name="cart-outline"

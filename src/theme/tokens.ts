@@ -8,6 +8,8 @@
  * Barcha matn kontrastlari WCAG 2.1 AA (>=4.5:1, katta matn >=3:1).
  */
 
+import { Platform } from 'react-native';
+
 import type {
   ColorTokens,
   GlassTokens,
@@ -136,5 +138,27 @@ export function getTokens(theme: ResolvedTheme): ColorTokens {
 }
 
 export function getGlass(theme: ResolvedTheme): GlassTokens {
-  return theme === 'dark' ? darkGlass : lightGlass;
+  const base = theme === 'dark' ? darkGlass : lightGlass;
+
+  // Android'da dimezis blur faqat gradientni xiralashtiradi (webdagi
+  // backdrop-filter ostidagi kontentni emas) va default `blurReductionFactor`
+  // bilan yanada zaiflashiadi. Shuning uchun Android'da tint qatlamini
+  // kuchaytramiz — glass yuzalar web bilan bir xil zichlikda o'qiladi.
+  if (Platform.OS === 'android') {
+    return theme === 'dark'
+      ? {
+          ...base,
+          bg: 'rgba(255, 255, 255, 0.13)',
+          bgStrong: 'rgba(255, 255, 255, 0.2)',
+          accentBg: 'rgba(255, 122, 0, 0.26)',
+        }
+      : {
+          ...base,
+          bg: 'rgba(255, 255, 255, 0.72)',
+          bgStrong: 'rgba(255, 255, 255, 0.86)',
+          accentBg: 'rgba(255, 122, 0, 0.18)',
+        };
+  }
+
+  return base;
 }

@@ -68,7 +68,9 @@ export function Button({
         accessibilityRole="button"
         accessibilityState={{ disabled: inactive, busy: loading }}
         style={({ pressed }) => ({
-          height: HEIGHT[size],
+          // minHeight: font-scale kattalashganda tugma yorliq bilan o'sadi,
+          // matn qirqilib ketmaydi (webda font-scale doim 1.0).
+          minHeight: HEIGHT[size],
           paddingHorizontal: PADDING_X[size],
           borderRadius: RADIUS.md,
           overflow: 'hidden',

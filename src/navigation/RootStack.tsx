@@ -1,5 +1,9 @@
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
+import type { ComponentType } from 'react';
 import { useTranslation } from 'react-i18next';
+import { View } from 'react-native';
+
+import { AmbientBackground } from '../components/AmbientBackground';
 import { CheckoutScreen } from '../screens/CheckoutScreen';
 import { ConfirmationScreen } from '../screens/ConfirmationScreen';
 import { PaymentScreen } from '../screens/PaymentScreen';
@@ -13,6 +17,24 @@ import { RootTabs } from './RootTabs';
 import type { RootStackParamList } from './types';
 
 const Stack = createNativeStackNavigator<RootStackParamList>();
+
+/**
+ * Har stack ekraniga o'z gradient fonini beradi. Ekranlar shaffof
+ * (`contentStyle: transparent`) bo'lgani uchun, ularsiz Android native
+ * stack o'tish vaqtida oyna fonini (app.json'dagi och krem) ko'rsatib
+ * miltillardi — web DOM qatlamlarida bu ko'rinmasdi. Onboarding o'zining
+ * to'q dizayniga ega, shuning uchun unga qo'llanmaydi.
+ */
+function withScreenBackground<P extends object>(Component: ComponentType<P>): ComponentType<P> {
+  return function ScreenWithBackground(props: P) {
+    return (
+      <View style={{ flex: 1 }}>
+        <AmbientBackground />
+        <Component {...props} />
+      </View>
+    );
+  };
+}
 
 export function RootStack() {
   const { t } = useTranslation();
@@ -41,16 +63,16 @@ export function RootStack() {
       }}
     >
       <Stack.Screen name="Onboarding" component={OnboardingScreen} options={{ animation: 'fade' }} />
-      <Stack.Screen name="Tabs" component={RootTabs} />
-      <Stack.Screen name="Restaurant" component={RestaurantScreen} />
+      <Stack.Screen name="Tabs" component={withScreenBackground(RootTabs)} />
+      <Stack.Screen name="Restaurant" component={withScreenBackground(RestaurantScreen)} />
       <Stack.Screen
         name="Restaurants"
-        component={RestaurantsScreen}
+        component={withScreenBackground(RestaurantsScreen)}
         options={{ headerShown: true, title: t('restaurants.title') }}
       />
       <Stack.Screen
         name="Checkout"
-        component={CheckoutScreen}
+        component={withScreenBackground(CheckoutScreen)}
         options={{
           headerShown: true,
           title: t('checkout.title'),
@@ -59,17 +81,17 @@ export function RootStack() {
       />
       <Stack.Screen
         name="Payment"
-        component={PaymentScreen}
+        component={withScreenBackground(PaymentScreen)}
         options={{ headerShown: true, title: t('payment.title') }}
       />
       <Stack.Screen
         name="Confirmation"
-        component={ConfirmationScreen}
+        component={withScreenBackground(ConfirmationScreen)}
         options={{ headerShown: false, headerBackVisible: false }}
       />
       <Stack.Screen
         name="Tracking"
-        component={TrackingScreen}
+        component={withScreenBackground(TrackingScreen)}
         options={{ headerShown: true, title: t('tracking.title') }}
       />
     </Stack.Navigator>

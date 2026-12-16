@@ -132,6 +132,7 @@ export function CheckoutScreen() {
               if (!addressTouched) setAddressTouched(true);
             }}
             onBlur={() => setAddressTouched(true)}
+            accessibilityLabel={t('checkout.address')}
             placeholder={t('checkout.addressPlaceholder')}
             placeholderTextColor={colors.muted}
             multiline
@@ -167,6 +168,7 @@ export function CheckoutScreen() {
             }}
             onFocus={() => scrollToField('phone')}
             onBlur={() => setPhoneTouched(true)}
+            accessibilityLabel={t('checkout.phone')}
             placeholder={t('checkout.phonePlaceholder')}
             placeholderTextColor={colors.muted}
             keyboardType="phone-pad"
@@ -198,6 +200,7 @@ export function CheckoutScreen() {
             value={comment}
             onChangeText={setComment}
             onFocus={() => scrollToField('comment')}
+            accessibilityLabel={t('checkout.comment')}
             placeholder={t('checkout.commentPlaceholder')}
             placeholderTextColor={colors.muted}
             maxLength={140}

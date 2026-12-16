@@ -33,7 +33,15 @@ function styleWeight(fontWeight: unknown): string | null {
  * Tailwind `font-*` klasslari va `fontWeight` uslubiga qarab Inter og'irligi tanlanadi.
  * Ichki (nested) Text ota matnning shriftini meros oladi.
  */
-export function Text({ className = '', style, ...rest }: Props) {
+/**
+ * Android foydalanuvchi shrift o'lchamini 1.3 ga ko'tarishi mumkin —
+ * cheklanmasa qattiq balandlikdagi tugma/tablar qirqilib ketadi (webda
+ * font-scale doim 1.0, shuning uchun localhostda bu farq ko'rinmaydi).
+ * Standart cap 1.3; aniq kichik elementlar (medalyon raqami) 1 beradi.
+ */
+const DEFAULT_MAX_FONT_SCALE = 1.3;
+
+export function Text({ className = '', style, maxFontSizeMultiplier, ...rest }: Props) {
   const nested = useContext(NestedText);
   const flat = StyleSheet.flatten(style) ?? {};
   const explicit = classWeight(className) ?? styleWeight(flat.fontWeight);
@@ -41,6 +49,7 @@ export function Text({ className = '', style, ...rest }: Props) {
   return (
     <NestedText.Provider value>
       <RNText
+        maxFontSizeMultiplier={maxFontSizeMultiplier ?? DEFAULT_MAX_FONT_SCALE}
         {...rest}
         className={className}
         style={[

@@ -261,7 +261,7 @@ export function SearchScreen() {
         </View>
       </View>
 
-      <ScrollView
+      <ScrollView overScrollMode="never"
         horizontal
         showsHorizontalScrollIndicator={false}
         keyboardShouldPersistTaps="handled"
@@ -285,7 +285,7 @@ export function SearchScreen() {
         ))}
       </ScrollView>
 
-      <FlatList
+      <FlatList overScrollMode="never"
         data={rows}
         keyExtractor={(item) => item.key}
         keyboardShouldPersistTaps="handled"

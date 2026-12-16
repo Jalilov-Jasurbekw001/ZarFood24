@@ -313,6 +313,7 @@ export function ProfileScreen() {
         <TextInput underlineColorAndroid="transparent"
           value={draftName}
           onChangeText={setDraftName}
+          accessibilityLabel={t('profile.name')}
           placeholder={t('profile.namePlaceholder')}
           placeholderTextColor={colors.muted}
           className="mb-[12px] mt-[4px] min-h-[48px] rounded-btn border border-line px-[12px] text-[15px] text-ink"
@@ -322,6 +323,7 @@ export function ProfileScreen() {
         <TextInput underlineColorAndroid="transparent"
           value={draftPhone}
           onChangeText={(text) => setDraftPhone(formatPhoneInput(text))}
+          accessibilityLabel={t('checkout.phone')}
           placeholder={t('checkout.phonePlaceholder')}
           placeholderTextColor={colors.muted}
           keyboardType="phone-pad"
@@ -346,6 +348,7 @@ export function ProfileScreen() {
         <TextInput underlineColorAndroid="transparent"
           value={draftAddress}
           onChangeText={setDraftAddress}
+          accessibilityLabel={t('checkout.address')}
           placeholder={t('checkout.addressPlaceholder')}
           placeholderTextColor={colors.muted}
           multiline

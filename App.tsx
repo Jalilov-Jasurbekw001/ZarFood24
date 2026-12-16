@@ -18,7 +18,8 @@ import {
   SafeAreaProvider,
   initialWindowMetrics,
 } from 'react-native-safe-area-context';
-import { useEffect, useMemo } from 'react';
+import { useEffect, useMemo, type ReactNode } from 'react';
+import { Platform, StyleSheet, View } from 'react-native';
 
 // Splash'ni qo'lda boshqarish: aks holda u birinchi render'dayoq (hali
 // fontlar/hydration tayyor emas — bo'sh `null` daraxt) yashirinib ketadi va
@@ -90,12 +91,53 @@ export default function App() {
   }
 
   return (
-    <SafeAreaProvider initialMetrics={initialWindowMetrics}>
-      <ThemeProvider>
-        <ErrorBoundary>
-          <NavigationRoot />
-        </ErrorBoundary>
-      </ThemeProvider>
-    </SafeAreaProvider>
+    <WebPhoneFrame>
+      <SafeAreaProvider initialMetrics={initialWindowMetrics}>
+        <ThemeProvider>
+          <ErrorBoundary>
+            <NavigationRoot />
+          </ErrorBoundary>
+        </ThemeProvider>
+      </SafeAreaProvider>
+    </WebPhoneFrame>
   );
 }
+
+/**
+ * Faqat web'da: desktop brauzerda ilovani telefon kengligidagi (maks. 430px)
+ * ramkada ko'rsatadi — localhost'dagi ko'rinish APK bilan bir xil bo'ladi.
+ * Native platformalarda hech narsani o'zgartirmaydi.
+ */
+function WebPhoneFrame({ children }: { children: ReactNode }) {
+  if (Platform.OS !== 'web') {
+    return <>{children}</>;
+  }
+
+  return (
+    <View style={styles.webBackdrop}>
+      <View style={styles.webFrame}>{children}</View>
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  webBackdrop: {
+    flex: 1,
+    alignItems: 'center',
+    backgroundColor: '#0B1020',
+  },
+  webFrame: {
+    flex: 1,
+    width: '100%',
+    maxWidth: 430,
+    overflow: 'hidden',
+    borderLeftWidth: 1,
+    borderRightWidth: 1,
+    borderColor: 'rgba(255,255,255,0.08)',
+    shadowColor: '#000000',
+    shadowOpacity: 0.45,
+    shadowRadius: 28,
+    shadowOffset: { width: 0, height: 0 },
+    elevation: 24,
+  },
+});

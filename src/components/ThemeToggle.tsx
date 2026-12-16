@@ -52,7 +52,7 @@ export function ThemeToggle() {
       onLayout={(event) => setTrackWidth(event.nativeEvent.layout.width)}
       className="relative w-full flex-row items-center rounded-pill p-[4px]"
       style={{
-        height: 44,
+        height: 48,
         borderWidth: 1,
         borderColor: glass.border,
         backgroundColor: glass.bg,
@@ -67,7 +67,7 @@ export function ThemeToggle() {
               left: GAP,
               top: GAP,
               width: segmentWidth,
-              height: 44 - GAP * 2 - 2,
+              height: 48 - GAP * 2 - 2,
               borderRadius: 999,
               backgroundColor: colors.brandSoft,
             },
@@ -85,7 +85,7 @@ export function ThemeToggle() {
             accessibilityLabel={t(segment.labelKey)}
             accessibilityState={{ selected: active }}
             className="z-10 flex-1 flex-row items-center justify-center gap-[6px]"
-            style={{ height: 36 }}
+            style={{ height: 40 }}
           >
             <Ionicons
               name={segment.icon}

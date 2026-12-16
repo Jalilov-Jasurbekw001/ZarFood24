@@ -66,7 +66,8 @@ export function RootTabs() {
           left: BAR_MARGIN,
           right: BAR_MARGIN,
           bottom: Math.max(insets.bottom, BAR_MARGIN),
-          height: BAR_HEIGHT,
+          // minHeight: font-scale 1.3 da yorliqlar sig'ishi uchun bar o'sadi.
+          minHeight: BAR_HEIGHT,
           paddingTop: 8,
           paddingBottom: 8,
           borderRadius: BAR_RADIUS,
@@ -90,6 +91,7 @@ export function RootTabs() {
               tint={glass.tint}
               blurTarget={blurTarget}
               blurMethod="dimezisBlurViewSdk31Plus"
+              blurReductionFactor={2}
               style={StyleSheet.absoluteFill}
             />
             <View style={[StyleSheet.absoluteFill, { backgroundColor: glass.bgStrong }]} />

@@ -154,13 +154,13 @@ export function HomeScreen() {
             </View>
 
             <View className="flex-row items-center">
-              <GlassContainer radius={RADIUS.pill} padding={0} style={{ width: 40, height: 40 }}>
+              <GlassContainer radius={RADIUS.pill} padding={0} style={{ width: 44, height: 44 }}>
                 <Pressable
                   onPress={() => light()}
                   accessibilityRole="button"
                   accessibilityLabel={t('home.notifications')}
                   hitSlop={8}
-                  className="relative h-[40px] w-[40px] items-center justify-center"
+                  className="relative h-[44px] w-[44px] items-center justify-center"
                 >
                   <Ionicons name="notifications-outline" size={20} color={colors.ink} />
                   <View className="absolute right-[10px] top-[8px] h-[8px] w-[8px] rounded-pill bg-brand" />
@@ -193,7 +193,7 @@ export function HomeScreen() {
                     accessibilityRole="button"
                     accessibilityLabel={t('home.promoAction')}
                     hitSlop={8}
-                    className="mt-[16px] h-[40px] flex-row items-center self-start rounded-pill bg-brand px-[16px]"
+                    className="mt-[16px] h-[44px] flex-row items-center self-start rounded-pill bg-brand px-[16px]"
                   >
                     <Text
                       numberOfLines={1}

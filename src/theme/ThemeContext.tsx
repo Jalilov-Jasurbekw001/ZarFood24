@@ -2,13 +2,7 @@ import * as NavigationBar from 'expo-navigation-bar';
 import { StatusBar } from 'expo-status-bar';
 import { BlurTargetView } from 'expo-blur';
 import { vars, useColorScheme as useNWColorScheme } from 'nativewind';
-import {
-  createContext,
-  useContext,
-  useEffect,
-  useRef,
-  type ComponentRef,
-} from 'react';
+import { useContext, useEffect, useRef, type ComponentRef } from 'react';
 import {
   Platform,
   StyleSheet,
@@ -26,9 +20,11 @@ import { getGlass } from './tokens';
 import { AmbientBackground } from '../components/AmbientBackground';
 import type { ColorTokens, ResolvedTheme } from './tokens';
 import type { ThemeContextValue } from './types';
+import { ThemeContext } from './context';
 import { useThemeStore } from '../store/theme';
 
-export const ThemeContext = createContext<ThemeContextValue | null>(null);
+// Qayta eksport: mavjud importlar (`from '../theme/ThemeContext'`) buzilmaydi.
+export { ThemeContext };
 
 function toVars(tokens: ColorTokens): Record<string, string> {
   return {

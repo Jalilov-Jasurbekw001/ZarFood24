@@ -7,7 +7,10 @@ import Svg, {
   Stop,
 } from 'react-native-svg';
 
-import { useTheme } from '../theme/ThemeContext';
+import { useContext } from 'react';
+
+import { ThemeContext } from '../theme/context';
+import { lightGlass } from '../theme/tokens';
 
 /**
  * Butun ilova orqasidagi gradient fon — mockup (design/foodoku-dark-glass.png)
@@ -22,7 +25,10 @@ import { useTheme } from '../theme/ThemeContext';
  * doira chegarasi yo'q va qurilma kengligidan qat'i nazar bir xil ko'rinadi.
  */
 export function AmbientBackground() {
-  const { glass } = useTheme();
+  // Siklni uzish uchun contextdan to'g'ridan-to'g'ri o'qiymiz (useTheme
+  // ThemeContext.tsx'da, u esa buni import qiladi). Provider tashqarisida
+  // fallback — lightGlass (boshlang'ich paint).
+  const glass = useContext(ThemeContext)?.glass ?? lightGlass;
 
   return (
     <Svg pointerEvents="none" style={StyleSheet.absoluteFill} width="100%" height="100%">

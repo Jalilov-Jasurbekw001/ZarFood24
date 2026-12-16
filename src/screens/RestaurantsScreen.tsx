@@ -40,7 +40,7 @@ export function RestaurantsScreen({ route, navigation }: Props) {
 
   return (
     <View className="flex-1">
-      <ScrollView
+      <ScrollView overScrollMode="never"
         horizontal
         showsHorizontalScrollIndicator={false}
         style={{ flexGrow: 0, flexShrink: 0 }}
@@ -63,7 +63,7 @@ export function RestaurantsScreen({ route, navigation }: Props) {
         ))}
       </ScrollView>
 
-      <FlatList
+      <FlatList overScrollMode="never"
         data={data}
         keyExtractor={(item) => item.id}
         showsVerticalScrollIndicator={false}

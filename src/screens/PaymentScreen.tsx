@@ -3,7 +3,14 @@ import { useNavigation } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Pressable, ScrollView, TextInput, View } from 'react-native';
+import {
+  KeyboardAvoidingView,
+  Platform,
+  Pressable,
+  ScrollView,
+  TextInput,
+  View,
+} from 'react-native';
 import { Text } from '../components/Text';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -124,9 +131,14 @@ export function PaymentScreen() {
   };
 
   return (
-    <View className="flex-1">
+    <KeyboardAvoidingView
+      className="flex-1"
+      behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
+      keyboardVerticalOffset={Platform.OS === 'ios' ? 88 : 0}
+    >
       <ScrollView overScrollMode="never"
         showsVerticalScrollIndicator={false}
+        keyboardShouldPersistTaps="handled"
         contentContainerStyle={{
           paddingHorizontal: 16,
           paddingTop: 8,
@@ -182,6 +194,7 @@ export function PaymentScreen() {
             <TextInput underlineColorAndroid="transparent"
               value={cardNumber}
               onChangeText={(text) => setCardNumber(formatCardNumber(text))}
+              accessibilityLabel={t('payment.cardNumber')}
               placeholder={t('payment.cardNumberPlaceholder')}
               placeholderTextColor={colors.muted}
               keyboardType="number-pad"
@@ -207,6 +220,7 @@ export function PaymentScreen() {
             <TextInput underlineColorAndroid="transparent"
               value={expiry}
               onChangeText={(text) => setExpiry(formatExpiry(text))}
+              accessibilityLabel={t('payment.expiry')}
               placeholder={t('payment.expiryPlaceholder')}
               placeholderTextColor={colors.muted}
               keyboardType="number-pad"
@@ -260,6 +274,6 @@ export function PaymentScreen() {
           />
         </GlassContainer>
       </View>
-    </View>
+    </KeyboardAvoidingView>
   );
 }

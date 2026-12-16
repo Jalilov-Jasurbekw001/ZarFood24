@@ -133,6 +133,7 @@ export function GlassContainer({
             tint={glass.tint}
             blurTarget={blurTarget}
             blurMethod="dimezisBlurViewSdk31Plus"
+            blurReductionFactor={2}
             style={StyleSheet.absoluteFill}
           />
         ) : null}
