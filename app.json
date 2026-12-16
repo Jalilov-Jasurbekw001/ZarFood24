@@ -54,8 +54,14 @@
     "extra": {
       "eas": {
         "projectId": "7cbe5806-1cc6-4055-97bc-63851db80dc2"
+      },
+      "expo-navigation-bar": {
+        "enforceContrast": false
       }
     },
-    "owner": "jasic"
+    "owner": "jasic",
+    "runtimeVersion": {
+      "policy": "appVersion"
+    }
   }
 }
