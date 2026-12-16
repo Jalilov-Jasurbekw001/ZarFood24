@@ -61,6 +61,10 @@ export const ru: typeof uz = {
   },
   home: {
     popular: 'Популярные рестораны',
+    popularSubtitle: 'Высокий рейтинг · много отзывов',
+    popularBadge: 'Популярное',
+    mostPopular: 'Самый популярный',
+    reviewsCount: '{count} отзывов',
     all: 'Все',
     allCategories: 'Все',
     restaurantsCount: 'Ресторанов: {count}',

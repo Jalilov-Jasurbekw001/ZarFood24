@@ -1,46 +1,53 @@
 import { Ionicons } from '@expo/vector-icons';
-import { useNavigation } from '@react-navigation/native';
+import type { BottomTabNavigationProp } from '@react-navigation/bottom-tabs';
+import { useNavigation, type CompositeNavigationProp } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { FlatList, Pressable, RefreshControl, ScrollView, View } from 'react-native';
+import { Pressable, RefreshControl, ScrollView, View } from 'react-native';
 import { Text } from '../components/Text';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { CartButton } from '../components/CartButton';
 import { CartDrawer } from '../components/CartDrawer';
 import { EmptyState } from '../components/EmptyState';
-import { GlassCard, GlassContainer } from '../components/GlassContainer';
+import { GlassContainer } from '../components/GlassContainer';
+import { PopularRestaurantCard } from '../components/PopularRestaurantCard';
+import { PressableScale } from '../components/PressableScale';
 import { RemoteImage } from '../components/RemoteImage';
 import { RestaurantCard } from '../components/RestaurantCard';
 import { Skeleton } from '../components/Skeleton';
 import { light } from '../lib/haptics';
 import { DISHES, RESTAURANTS, type Restaurant } from '../mock/restaurants';
-import type { RootStackParamList } from '../navigation/types';
+import type { RootStackParamList, TabParamList } from '../navigation/types';
 import { selectCount, useCartStore } from '../store/cart';
 import { useTheme } from '../theme/ThemeContext';
 import { RADIUS } from '../theme/tokens';
-import { sortByPopularity } from '../utils/restaurants';
+import { getTopRestaurants } from '../utils/restaurants';
 
 const LOAD_DELAY = 600;
 const REFRESH_DELAY = 800;
-const SKELETON_ITEMS = [0, 1, 2];
 const promoDish = DISHES[0];
 
-function CardSkeleton() {
+type HomeNavigationProp = CompositeNavigationProp<
+  BottomTabNavigationProp<TabParamList, 'Home'>,
+  NativeStackNavigationProp<RootStackParamList>
+>;
+
+/** Yuklanish holati: hero karta + ikkita ixcham karta skeleti. */
+function PopularSkeleton() {
   return (
-    <GlassCard padding={0} style={{ width: 216 }}>
-      <Skeleton width={216} height={120} radius={0} />
-      <View className="px-[16px] py-[16px]">
-        <Skeleton width={140} height={14} />
-        <View className="mt-[8px]">
-          <Skeleton width={104} height={12} />
+    <View className="mt-[16px] gap-[12px] px-[16px]">
+      <Skeleton width="100%" height={190} radius={RADIUS.lg} />
+      <View className="flex-row gap-[12px]">
+        <View className="flex-1">
+          <Skeleton width="100%" height={170} radius={RADIUS.lg} />
         </View>
-        <View className="mt-[8px]">
-          <Skeleton width={168} height={12} />
+        <View className="flex-1">
+          <Skeleton width="100%" height={170} radius={RADIUS.lg} />
         </View>
       </View>
-    </GlassCard>
+    </View>
   );
 }
 
@@ -48,7 +55,7 @@ export function HomeScreen() {
   const { t } = useTranslation();
   const { colors, glass } = useTheme();
   const insets = useSafeAreaInsets();
-  const navigation = useNavigation<NativeStackNavigationProp<RootStackParamList>>();
+  const navigation = useNavigation<HomeNavigationProp>();
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [drawerOpen, setDrawerOpen] = useState(false);
@@ -82,12 +89,12 @@ export function HomeScreen() {
   const isEmpty = !loading && restaurants.length === 0;
   const dailyOffer = restaurants.find((item) => item.tags.includes('discount'));
 
-  /** Qidiruv va kategoriyalar «Qidiruv» tabiga ko'chdi — Home faqat tanlovni ko'rsatadi. */
-  const popular = useMemo(() => sortByPopularity(restaurants), [restaurants]);
+  /** Bosh sahifada faqat eng mashhur 3 ta restoran — qolganlari Search tabida. */
+  const popular = useMemo(() => getTopRestaurants(restaurants, 3), [restaurants]);
 
   const openAllRestaurants = useCallback(() => {
     light();
-    navigation.navigate('Restaurants');
+    navigation.navigate('Search');
   }, [navigation]);
 
   /** Promo bannerdagi kichik CTA — chegirmali restoran menyusini ochadi. */
@@ -97,14 +104,10 @@ export function HomeScreen() {
     navigation.navigate('Restaurant', { restaurantId: dailyOffer.id });
   }, [dailyOffer, navigation]);
 
-  const renderCard = useCallback(
-    ({ item }: { item: Restaurant }) => (
-      <RestaurantCard
-        restaurant={item}
-        variant="grid"
-        onPress={() => navigation.navigate('Restaurant', { restaurantId: item.id })}
-      />
-    ),
+  const openRestaurant = useCallback(
+    (restaurantId: string) => {
+      navigation.navigate('Restaurant', { restaurantId });
+    },
     [navigation],
   );
 
@@ -234,43 +237,73 @@ export function HomeScreen() {
         ) : (
           <>
             <View className="mt-[24px] flex-row items-center justify-between px-[16px]">
-              <View className="flex-1 pr-[8px]">
-                <Text className="font-semibold text-[16px] text-ink">{t('home.popular')}</Text>
-                {loading ? null : (
-                  <Text className="mt-[2px] text-[12px] text-muted">
-                    {t('home.restaurantsCount', { count: popular.length })}
-                  </Text>
-                )}
+              <View className="flex-1 flex-row items-center pr-[8px]">
+                <View
+                  style={{
+                    width: 36,
+                    height: 36,
+                    borderRadius: 12,
+                    backgroundColor: colors.brand,
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    marginRight: 10,
+                    shadowColor: colors.brand,
+                    shadowOpacity: 0.35,
+                    shadowRadius: 10,
+                    shadowOffset: { width: 0, height: 4 },
+                    elevation: 6,
+                  }}
+                >
+                  <Ionicons name="flame" size={18} color={colors.onBrand} />
+                </View>
+                <View className="flex-1">
+                  <Text className="font-bold text-[17px] text-ink">{t('home.popular')}</Text>
+                  {loading ? null : (
+                    <Text numberOfLines={1} className="mt-[1px] text-[12px] text-muted">
+                      {t('home.popularSubtitle')}
+                    </Text>
+                  )}
+                </View>
               </View>
-              <Pressable
+              <PressableScale
                 onPress={openAllRestaurants}
+                scale={0.94}
                 accessibilityRole="button"
                 accessibilityLabel={t('home.all')}
-                hitSlop={8}
+                className="h-[34px] flex-row items-center rounded-pill px-[12px]"
+                style={{ backgroundColor: colors.brandSoft }}
               >
-                <Text className="font-medium text-[13px] text-brand-ink">{t('home.all')}</Text>
-              </Pressable>
+                <Text className="font-semibold text-[13px]" style={{ color: colors.brandInk }}>
+                  {t('home.all')}
+                </Text>
+                <Ionicons name="arrow-forward" size={13} color={colors.brandInk} style={{ marginLeft: 4 }} />
+              </PressableScale>
             </View>
 
             {loading ? (
-              <View className="mt-[16px] flex-row overflow-hidden gap-[16px] px-[16px]">
-                {SKELETON_ITEMS.map((item) => (
-                  <CardSkeleton key={item} />
-                ))}
-              </View>
+              <PopularSkeleton />
             ) : (
-              <FlatList overScrollMode="never"
-                horizontal
-                data={popular}
-                keyExtractor={(item) => item.id}
-                showsHorizontalScrollIndicator={false}
-                contentContainerStyle={{
-                  paddingHorizontal: 16,
-                  paddingTop: 16,
-                  gap: 16,
-                }}
-                renderItem={renderCard}
-              />
+              <View className="mt-[16px] gap-[12px] px-[16px]">
+                {popular[0] ? (
+                  <PopularRestaurantCard
+                    restaurant={popular[0]}
+                    rank={1}
+                    onPress={() => openRestaurant(popular[0].id)}
+                  />
+                ) : null}
+                {popular.length > 1 ? (
+                  <View className="flex-row gap-[12px]">
+                    {popular.slice(1).map((item, index) => (
+                      <PopularRestaurantCard
+                        key={item.id}
+                        restaurant={item}
+                        rank={index + 2}
+                        onPress={() => openRestaurant(item.id)}
+                      />
+                    ))}
+                  </View>
+                ) : null}
+              </View>
             )}
 
             {dailyOffer ? (

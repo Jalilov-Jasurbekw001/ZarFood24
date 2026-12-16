@@ -36,3 +36,8 @@ export function sortByPopularity(restaurants: Restaurant[]): Restaurant[] {
     (a, b) => b.rating - a.rating || b.reviews - a.reviews || a.name.localeCompare(b.name),
   );
 }
+
+/** Bosh sahifadagi «Mashhur restoranlar» bloki uchun eng mashhur `count` ta restoran. */
+export function getTopRestaurants(restaurants: Restaurant[], count: number = 3): Restaurant[] {
+  return sortByPopularity(restaurants).slice(0, count);
+}

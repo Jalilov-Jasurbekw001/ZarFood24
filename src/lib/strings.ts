@@ -66,6 +66,10 @@ export const t = {
   },
   home: {
     popular: 'Mashhur restoranlar',
+    popularSubtitle: "Eng yuqori baho · eng ko'p sharhlar",
+    popularBadge: 'Mashhur',
+    mostPopular: 'Eng mashhur',
+    reviewsCount: '{count} sharh',
     all: 'Barchasi',
     allCategories: 'Barchasi',
     restaurantsCount: '{count} ta restoran',
