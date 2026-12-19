@@ -33,7 +33,7 @@ const BAR_MARGIN = 16;
 
 export function RootTabs() {
   const { t } = useTranslation();
-  const { colors, glass, blurTarget } = useTheme();
+  const { colors, glass, resolved, blurTarget } = useTheme();
   const insets = useSafeAreaInsets();
 
   const activeOrder = useOrdersStore((state) =>
@@ -58,7 +58,8 @@ export function RootTabs() {
         headerShown: false,
         // Animatsiya yo'q: nofaol ekranlarni TabScene o'zi yashiradi.
         animation: 'none',
-        tabBarActiveTintColor: colors.brand,
+        // Light rejimda #FF7A00 oq fonda kontrasti past — to'q orange ishlatiladi.
+        tabBarActiveTintColor: resolved === 'dark' ? colors.brand : colors.brandInk,
         tabBarInactiveTintColor: colors.muted,
         tabBarHideOnKeyboard: true,
         tabBarStyle: {

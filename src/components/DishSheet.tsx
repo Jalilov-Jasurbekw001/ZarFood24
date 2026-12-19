@@ -299,7 +299,7 @@ export function DishSheet({ dish, onClose, onAdd }: Props) {
                         {t('dish.weight', { grams: current.weightG })}
                       </Text>
                       <Text className="mx-[8px] text-[12px] text-muted">{'·'}</Text>
-                      <Text className="font-semibold text-[14px]" style={{ color: colors.brand }}>
+                      <Text className="font-semibold text-[14px]" style={{ color: colors.brandInk }}>
                         {formatSum(current.price, locale)}
                       </Text>
                     </View>
@@ -384,7 +384,7 @@ export function DishSheet({ dish, onClose, onAdd }: Props) {
 
                     <View className="mt-[16px] flex-row items-end justify-between">
                       <Text className="text-[12px] text-muted">{t('common.total')}</Text>
-                      <Text className="font-bold text-[22px]" style={{ color: colors.brand }}>
+                      <Text className="font-bold text-[22px]" style={{ color: colors.brandInk }}>
                         {formatSum(total, locale)}
                       </Text>
                     </View>

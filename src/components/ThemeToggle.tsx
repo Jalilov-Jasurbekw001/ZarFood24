@@ -85,7 +85,7 @@ export function ThemeToggle() {
             accessibilityLabel={t(segment.labelKey)}
             accessibilityState={{ selected: active }}
             className="z-10 flex-1 flex-row items-center justify-center gap-[6px]"
-            style={{ height: 40 }}
+            style={{ height: 38 }}
           >
             <Ionicons
               name={segment.icon}

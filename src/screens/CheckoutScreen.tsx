@@ -135,6 +135,8 @@ export function CheckoutScreen() {
             accessibilityLabel={t('checkout.address')}
             placeholder={t('checkout.addressPlaceholder')}
             placeholderTextColor={colors.muted}
+            selectionColor={colors.brand}
+            cursorColor={colors.brand}
             multiline
             numberOfLines={2}
             textAlignVertical="top"
@@ -171,6 +173,8 @@ export function CheckoutScreen() {
             accessibilityLabel={t('checkout.phone')}
             placeholder={t('checkout.phonePlaceholder')}
             placeholderTextColor={colors.muted}
+            selectionColor={colors.brand}
+            cursorColor={colors.brand}
             keyboardType="phone-pad"
             maxLength={17}
             className="min-h-[48px] text-[15px] text-ink"
@@ -203,6 +207,8 @@ export function CheckoutScreen() {
             accessibilityLabel={t('checkout.comment')}
             placeholder={t('checkout.commentPlaceholder')}
             placeholderTextColor={colors.muted}
+            selectionColor={colors.brand}
+            cursorColor={colors.brand}
             maxLength={140}
             multiline
             textAlignVertical="top"

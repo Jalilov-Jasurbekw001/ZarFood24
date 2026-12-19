@@ -54,8 +54,10 @@ export function QtyStepper({
               onMinus();
             }}
             hitSlop={HIT_SLOP}
+            disabled={minusDisabled}
             accessibilityRole="button"
             accessibilityLabel={t('qty.minus')}
+            accessibilityState={{ disabled: minusDisabled }}
             style={({ pressed }) => [
               buttonStyle,
               {
@@ -81,8 +83,10 @@ export function QtyStepper({
           onPlus();
         }}
         hitSlop={HIT_SLOP}
+        disabled={plusDisabled}
         accessibilityRole="button"
         accessibilityLabel={t('qty.plus')}
+        accessibilityState={{ disabled: plusDisabled }}
         style={({ pressed }) => [
           buttonStyle,
           {

@@ -53,7 +53,7 @@ function PopularSkeleton() {
 
 export function HomeScreen() {
   const { t } = useTranslation();
-  const { colors, glass } = useTheme();
+  const { colors, glass, resolved } = useTheme();
   const insets = useSafeAreaInsets();
   const navigation = useNavigation<HomeNavigationProp>();
   const [loading, setLoading] = useState(true);
@@ -131,7 +131,9 @@ export function HomeScreen() {
             <View className="mr-[8px] flex-1">
               <Text numberOfLines={1} ellipsizeMode="tail" className="font-bold text-[20px] text-ink">
                 {t('onboarding.wordmark')}
-                <Text style={{ color: colors.brand }}>{t('onboarding.wordmarkAccent')}</Text>
+                <Text style={{ color: resolved === 'dark' ? colors.brand : colors.brandInk }}>
+                  {t('onboarding.wordmarkAccent')}
+                </Text>
               </Text>
 
               <Pressable

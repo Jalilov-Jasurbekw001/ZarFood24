@@ -54,7 +54,7 @@ function SheetModal({
   children: React.ReactNode;
 }) {
   const insets = useSafeAreaInsets();
-  const { colors } = useTheme();
+  const { colors, resolved } = useTheme();
 
   return (
     <Modal
@@ -74,7 +74,7 @@ function SheetModal({
           style={[StyleSheet.absoluteFill, { backgroundColor: colors.scrim }]}
           onPress={onClose}
         />
-        <GlassContainer tone="strong" edge="top" radius={RADIUS.xl} padding={0} shadow blur={48}>
+        <GlassContainer tone="strong" edge="top" radius={RADIUS.xl} padding={0} shadow blur={48} tint={resolved === 'dark' ? 'rgba(8, 12, 24, 0.78)' : 'rgba(255, 255, 255, 0.6)'}>
           <View
             className="px-[16px] pt-[10px]"
             style={{ paddingBottom: Math.max(insets.bottom, 16) }}
@@ -316,6 +316,9 @@ export function ProfileScreen() {
           accessibilityLabel={t('profile.name')}
           placeholder={t('profile.namePlaceholder')}
           placeholderTextColor={colors.muted}
+          selectionColor={colors.brand}
+          cursorColor={colors.brand}
+          maxFontSizeMultiplier={1.2}
           className="mb-[12px] mt-[4px] min-h-[48px] rounded-btn border border-line px-[12px] text-[15px] text-ink"
           style={{ fontFamily: 'Inter_400Regular' }}
         />
@@ -326,6 +329,8 @@ export function ProfileScreen() {
           accessibilityLabel={t('checkout.phone')}
           placeholder={t('checkout.phonePlaceholder')}
           placeholderTextColor={colors.muted}
+          selectionColor={colors.brand}
+          cursorColor={colors.brand}
           keyboardType="phone-pad"
           maxLength={17}
           className="mb-[16px] mt-[4px] min-h-[48px] rounded-btn border border-line px-[12px] text-[15px] text-ink"
@@ -351,6 +356,8 @@ export function ProfileScreen() {
           accessibilityLabel={t('checkout.address')}
           placeholder={t('checkout.addressPlaceholder')}
           placeholderTextColor={colors.muted}
+          selectionColor={colors.brand}
+          cursorColor={colors.brand}
           multiline
           textAlignVertical="top"
           className="mb-[16px] mt-[4px] min-h-[72px] rounded-btn border border-line px-[12px] py-[10px] text-[15px] text-ink"

@@ -333,6 +333,9 @@ export function RestaurantScreen({ route, navigation }: Props) {
                       onChangeText={setQuery}
                       placeholder={t('restaurant.searchPlaceholder')}
                       placeholderTextColor={colors.muted}
+                      selectionColor={colors.brand}
+                      cursorColor={colors.brand}
+                      maxFontSizeMultiplier={1.2}
                       className="ml-[8px] flex-1 text-[14px] text-ink"
                       style={{ fontFamily: 'Inter_400Regular' }}
                       returnKeyType="search"

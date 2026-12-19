@@ -85,25 +85,22 @@ export function OnboardingScreen({ navigation }: Props) {
         <View className="flex-1 items-center justify-center">
           {/* Rasm o'zining qora foni bilan keladi — uni yumaloq ramka ichiga
               olib, pastdan fon rangiga singdirib yuboramiz. */}
-          <View
-            style={[
-              styles.artFrame,
-              { width: artWidth, height: artHeight },
-            ]}
-          >
-            <Image
-              source={ART}
-              resizeMode="contain"
-              accessibilityIgnoresInvertColors
-              style={{ width: '100%', height: '100%' }}
-            />
-            <LinearGradient
-              colors={['rgba(15, 23, 42, 0)', 'rgba(15, 23, 42, 0)', 'rgba(15, 23, 42, 0.9)']}
-              locations={[0, 0.82, 1]}
-              style={StyleSheet.absoluteFill}
-              pointerEvents="none"
-            />
-            <View pointerEvents="none" style={styles.artBorder} />
+          <View style={[styles.artFrameShadow, { width: artWidth, height: artHeight }]}>
+            <View style={styles.artFrame}>
+              <Image
+                source={ART}
+                resizeMode="contain"
+                accessibilityIgnoresInvertColors
+                style={{ width: '100%', height: '100%' }}
+              />
+              <LinearGradient
+                colors={['rgba(15, 23, 42, 0)', 'rgba(15, 23, 42, 0)', 'rgba(15, 23, 42, 0.9)']}
+                locations={[0, 0.82, 1]}
+                style={StyleSheet.absoluteFill}
+                pointerEvents="none"
+              />
+              <View pointerEvents="none" style={styles.artBorder} />
+            </View>
           </View>
         </View>
 
@@ -119,26 +116,28 @@ export function OnboardingScreen({ navigation }: Props) {
                 {t('onboarding.tagline')}
               </Text>
 
-              <Pressable
-                onPress={enterApp}
-                accessibilityRole="button"
-                accessibilityLabel={t('onboarding.getStarted')}
-                style={({ pressed }) => [styles.cta, { opacity: pressed ? 0.9 : 1 }]}
-              >
-                <LinearGradient
-                  colors={[dark.brand, dark.brandDeep]}
-                  start={{ x: 0, y: 0 }}
-                  end={{ x: 1, y: 1 }}
-                  style={StyleSheet.absoluteFill}
-                />
-                <View pointerEvents="none" style={styles.ctaHighlight} />
-                <Text numberOfLines={1} className="font-semibold text-[16px]" style={{ color: dark.onBrand }}>
-                  {t('onboarding.getStarted')}
-                </Text>
-                <View style={styles.ctaArrow}>
-                  <Ionicons name="arrow-forward" size={16} color={dark.onBrand} />
-                </View>
-              </Pressable>
+              <View style={styles.ctaShadow}>
+                <Pressable
+                  onPress={enterApp}
+                  accessibilityRole="button"
+                  accessibilityLabel={t('onboarding.getStarted')}
+                  style={({ pressed }) => [styles.cta, { opacity: pressed ? 0.9 : 1 }]}
+                >
+                  <LinearGradient
+                    colors={[dark.brand, dark.brandDeep]}
+                    start={{ x: 0, y: 0 }}
+                    end={{ x: 1, y: 1 }}
+                    style={StyleSheet.absoluteFill}
+                  />
+                  <View pointerEvents="none" style={styles.ctaHighlight} />
+                  <Text numberOfLines={1} className="font-semibold text-[16px]" style={{ color: dark.onBrand }}>
+                    {t('onboarding.getStarted')}
+                  </Text>
+                  <View style={styles.ctaArrow}>
+                    <Ionicons name="arrow-forward" size={16} color={dark.onBrand} />
+                  </View>
+                </Pressable>
+              </View>
 
               <Pressable
                 onPress={enterApp}
@@ -185,15 +184,20 @@ const styles = StyleSheet.create({
     textTransform: 'uppercase',
     color: '#FFC59A',
   },
-  artFrame: {
+  artFrameShadow: {
     borderRadius: RADIUS.xl,
-    overflow: 'hidden',
     backgroundColor: '#0B1220',
     shadowColor: '#000000',
     shadowOpacity: 0.55,
     shadowRadius: 48,
     shadowOffset: { width: 0, height: 20 },
     elevation: 16,
+  },
+  artFrame: {
+    flex: 1,
+    borderRadius: RADIUS.xl,
+    overflow: 'hidden',
+    backgroundColor: '#0B1220',
   },
   artBorder: {
     position: 'absolute',
@@ -217,8 +221,20 @@ const styles = StyleSheet.create({
     lineHeight: 22,
     color: dark.muted,
   },
-  cta: {
+  // Soya alohida tashqi View'da: overflow hidden + elevation birga bo'lsa
+  // Android'da soya kesilib ko'rinmay ketadi.
+  ctaShadow: {
     marginTop: 24,
+    width: '100%',
+    borderRadius: RADIUS.pill,
+    backgroundColor: dark.brand,
+    shadowColor: dark.brand,
+    shadowOpacity: 0.5,
+    shadowRadius: 24,
+    shadowOffset: { width: 0, height: 12 },
+    elevation: 10,
+  },
+  cta: {
     width: '100%',
     height: 56,
     flexDirection: 'row',
@@ -226,11 +242,6 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     overflow: 'hidden',
     borderRadius: RADIUS.pill,
-    shadowColor: dark.brand,
-    shadowOpacity: 0.5,
-    shadowRadius: 24,
-    shadowOffset: { width: 0, height: 12 },
-    elevation: 10,
   },
   ctaHighlight: {
     position: 'absolute',

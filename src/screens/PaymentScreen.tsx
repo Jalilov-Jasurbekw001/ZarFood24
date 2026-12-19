@@ -223,6 +223,8 @@ export function PaymentScreen() {
               accessibilityLabel={t('payment.cardNumber')}
               placeholder={t('payment.cardNumberPlaceholder')}
               placeholderTextColor={colors.muted}
+              selectionColor={colors.brand}
+              cursorColor={colors.brand}
               keyboardType="number-pad"
               maxLength={19}
               className="mt-[4px] min-h-[44px] text-[15px] text-ink"
@@ -249,6 +251,8 @@ export function PaymentScreen() {
               accessibilityLabel={t('payment.expiry')}
               placeholder={t('payment.expiryPlaceholder')}
               placeholderTextColor={colors.muted}
+              selectionColor={colors.brand}
+              cursorColor={colors.brand}
               keyboardType="number-pad"
               maxLength={5}
               className="mt-[4px] min-h-[44px] text-[15px] text-ink"

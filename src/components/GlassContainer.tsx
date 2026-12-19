@@ -117,6 +117,8 @@ export function GlassContainer({
         radii,
         shrink && styles.shrink,
         shadow && {
+          // Android'da elevation soya ko'rinishi uchun View'da fon (outline) bo'lishi shart.
+          backgroundColor,
           shadowColor: glass.shadowColor,
           shadowOpacity: glass.shadowOpacity,
           shadowRadius: glass.shadowRadius,

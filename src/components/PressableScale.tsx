@@ -47,6 +47,7 @@ export function PressableScale({
       }}
       accessibilityRole={accessibilityRole}
       accessibilityLabel={accessibilityLabel}
+      accessibilityState={{ disabled }}
       className={className}
       style={[animatedStyle, style]}
     >
