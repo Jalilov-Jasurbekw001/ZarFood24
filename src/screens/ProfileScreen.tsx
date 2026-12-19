@@ -5,7 +5,6 @@ import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
-  Alert,
   KeyboardAvoidingView,
   Linking,
   Modal,
@@ -24,6 +23,7 @@ import { GlassCard, GlassContainer, ModalScope } from '../components/GlassContai
 import { ListRow } from '../components/ListRow';
 import { ThemeToggle } from '../components/ThemeToggle';
 import { SectionCard } from '../components/SectionCard';
+import { alert } from '../lib/alert';
 import { light } from '../lib/haptics';
 import type { RootStackParamList, TabParamList } from '../navigation/types';
 import { formatPhoneInput, phoneDigitCount, useCheckoutStore } from '../store/checkout';
@@ -149,7 +149,7 @@ export function ProfileScreen() {
 
   const pickPayMethod = () => {
     light();
-    Alert.alert(t('profile.payMethod'), undefined, [
+    alert(t('profile.payMethod'), undefined, [
       { text: t('profile.payCash'), onPress: () => setPayMethod('cash') },
       { text: t('profile.payCard'), onPress: () => setPayMethod('card') },
       { text: t('common.cancel'), style: 'cancel' },
@@ -160,7 +160,7 @@ export function ProfileScreen() {
   /** Tanlov darhol i18n'ga qo'llanadi (store -> i18n) va persist qilinadi. */
   const pickLanguage = () => {
     light();
-    Alert.alert(t('profile.language'), undefined, [
+    alert(t('profile.language'), undefined, [
       { text: t('profile.languageUz'), onPress: () => setLocale('uz') },
       { text: t('profile.languageRu'), onPress: () => setLocale('ru') },
       { text: t('common.cancel'), style: 'cancel' },
@@ -168,7 +168,7 @@ export function ProfileScreen() {
   };
 
   const clearData = () => {
-    Alert.alert(t('profile.clearDataTitle'), t('profile.clearDataText'), [
+    alert(t('profile.clearDataTitle'), t('profile.clearDataText'), [
       { text: t('common.cancel'), style: 'cancel' },
       {
         text: t('orders.clearAction'),
@@ -285,7 +285,7 @@ export function ProfileScreen() {
           <ListRow
             icon="information-circle-outline"
             label={t('profile.about')}
-            onPress={() => Alert.alert(t('profile.about'), t('profile.aboutText'))}
+            onPress={() => alert(t('profile.about'), t('profile.aboutText'))}
           />
         </SectionCard>
 

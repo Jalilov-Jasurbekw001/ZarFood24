@@ -4,7 +4,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Alert, Linking, Pressable, ScrollView, View } from 'react-native';
+import { Linking, Pressable, ScrollView, View } from 'react-native';
 import { Text } from '../components/Text';
 import Animated, {
   useAnimatedStyle,
@@ -16,6 +16,7 @@ import Animated, {
 import { Button } from '../components/Button';
 import { EmptyState } from '../components/EmptyState';
 import { GlassCard, GlassContainer } from '../components/GlassContainer';
+import { alert } from '../lib/alert';
 import { formatSum } from '../lib/format';
 import { useNow } from '../lib/useNow';
 import { error as errorHaptic } from '../lib/haptics';
@@ -158,7 +159,7 @@ export function TrackingScreen() {
   };
 
   const confirmCancel = () => {
-    Alert.alert(t('tracking.cancelTitle'), t('tracking.cancelText'), [
+    alert(t('tracking.cancelTitle'), t('tracking.cancelText'), [
       { text: t('common.cancel'), style: 'cancel' },
       {
         text: t('tracking.cancelAction'),

@@ -5,7 +5,7 @@ import { useNavigation } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { memo, useCallback, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Alert, FlatList, View } from 'react-native';
+import { FlatList, View } from 'react-native';
 import { Text } from '../components/Text';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -13,6 +13,7 @@ import { Button } from '../components/Button';
 import { EmptyState } from '../components/EmptyState';
 import { GlassContainer } from '../components/GlassContainer';
 import { PressableScale } from '../components/PressableScale';
+import { alert } from '../lib/alert';
 import { formatDate, formatSum } from '../lib/format';
 import { useNow } from '../lib/useNow';
 import { error as errorHaptic, light } from '../lib/haptics';
@@ -163,7 +164,7 @@ export function OrdersScreen() {
 
       if (items.length === 0) {
         errorHaptic();
-        Alert.alert(
+        alert(
           t('orders.reorderMissingTitle'),
           t('orders.reorderMissingText'),
           [{ text: t('common.ok'), onPress: releaseLock }],
@@ -179,7 +180,7 @@ export function OrdersScreen() {
           }
         }
         light();
-        Alert.alert(
+        alert(
           t('orders.reorderTitle'),
           t('orders.reorderText', { count: items.length }),
           [
@@ -198,7 +199,7 @@ export function OrdersScreen() {
       // Savatda boshqa restoran taomlari bo'lsa — avval tasdiq so'raymiz.
       const targetRestaurantId = items[0].dish.restaurantId;
       if (cartRestaurantId && cartRestaurantId !== targetRestaurantId) {
-        Alert.alert(
+        alert(
           t('restaurant.switchCartTitle'),
           t('restaurant.switchCartText'),
           [
@@ -230,7 +231,7 @@ export function OrdersScreen() {
   );
 
   const clearHistory = () => {
-    Alert.alert(t('orders.clearTitle'), t('orders.clearText'), [
+    alert(t('orders.clearTitle'), t('orders.clearText'), [
       { text: t('common.cancel'), style: 'cancel' },
       {
         text: t('orders.clearAction'),

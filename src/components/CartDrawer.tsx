@@ -4,7 +4,6 @@ import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
-  Alert,
   Modal,
   PanResponder,
   Pressable,
@@ -23,6 +22,7 @@ import Animated, {
 } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { alert } from '../lib/alert';
 import { formatSum } from '../lib/format';
 import { RESTAURANTS } from '../mock/restaurants';
 import type { RootStackParamList } from '../navigation/types';
@@ -191,7 +191,7 @@ export function CartDrawer({ open, onClose }: Props) {
   );
 
   const confirmClear = () => {
-    Alert.alert(t('cart.clearTitle'), t('cart.clearText'), [
+    alert(t('cart.clearTitle'), t('cart.clearText'), [
       { text: t('common.cancel'), style: 'cancel' },
       { text: t('common.clear'), style: 'destructive', onPress: clear },
     ]);

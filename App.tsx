@@ -30,6 +30,7 @@ SplashScreen.preventAutoHideAsync();
 import { ThemeProvider, useTheme } from './src/theme/ThemeContext';
 
 import { ErrorBoundary } from './src/components/ErrorBoundary';
+import { WebAlertHost } from './src/components/WebAlertHost';
 import { RootStack } from './src/navigation/RootStack';
 import { useOnboardingStore } from './src/store/onboarding';
 
@@ -97,6 +98,7 @@ export default function App() {
           <ErrorBoundary>
             <NavigationRoot />
           </ErrorBoundary>
+          <WebAlertHost />
         </ThemeProvider>
       </SafeAreaProvider>
     </WebPhoneFrame>

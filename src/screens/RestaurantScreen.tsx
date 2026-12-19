@@ -2,7 +2,7 @@ import { Ionicons } from '@expo/vector-icons';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Alert, Animated, Pressable, ScrollView, TextInput, View } from 'react-native';
+import { Animated, Pressable, ScrollView, TextInput, View } from 'react-native';
 import { Text } from '../components/Text';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -15,6 +15,7 @@ import { GlassCard, GlassContainer } from '../components/GlassContainer';
 import { QtyStepper } from '../components/QtyStepper';
 import { RemoteImage } from '../components/RemoteImage';
 import { Skeleton } from '../components/Skeleton';
+import { alert } from '../lib/alert';
 import { formatEta, formatNumber, formatSum } from '../lib/format';
 import { light } from '../lib/haptics';
 import { useMockLoading } from '../lib/useMockLoading';
@@ -157,7 +158,7 @@ export function RestaurantScreen({ route, navigation }: Props) {
 
   const addWithConfirm = (dish: Dish, modifierIds: string[], qty: number) => {
     if (cartRestaurantId && cartRestaurantId !== dish.restaurantId) {
-      Alert.alert(
+      alert(
         t('restaurant.switchCartTitle'),
         t('restaurant.switchCartText'),
         [
