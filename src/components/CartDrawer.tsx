@@ -1,6 +1,7 @@
 import { Ionicons } from '@expo/vector-icons';
 import { useNavigation } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
+import { LinearGradient } from 'expo-linear-gradient';
 import { useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
@@ -52,8 +53,8 @@ const CLOSE_DISTANCE = 120;
 
 const styles = StyleSheet.create({
   /** Kichik ghost tugma ("Tozalash"). */
-  clearBtn: {
-    height: 32,
+  ghostBtn: {
+    height: 36,
     flexDirection: 'row',
     alignItems: 'center',
     paddingHorizontal: 12,
@@ -66,23 +67,32 @@ const styles = StyleSheet.create({
   },
   /** Bepul yetkazish progressi. */
   track: {
-    marginTop: 8,
-    height: 8,
+    marginTop: 10,
+    height: 6,
     flexDirection: 'row',
     overflow: 'hidden',
     borderRadius: RADIUS.pill,
   },
-  fill: {
-    height: 8,
-    borderRadius: RADIUS.pill,
-  },
 });
 
-function SummaryRow({ label, value }: { label: string; value: string }) {
+function SummaryRow({
+  label,
+  value,
+  valueColor,
+}: {
+  label: string;
+  value: string;
+  valueColor?: string;
+}) {
   return (
-    <View className="flex-row items-center justify-between py-[6px]">
+    <View className="flex-row items-center justify-between py-[3px]">
       <Text className="text-[13px] text-muted">{label}</Text>
-      <Text className="text-[13px] font-medium text-ink">{value}</Text>
+      <Text
+        className="text-[13px] font-medium text-ink"
+        style={valueColor ? { color: valueColor } : undefined}
+      >
+        {value}
+      </Text>
     </View>
   );
 }
@@ -127,6 +137,9 @@ export function CartDrawer({ open, onClose }: Props) {
   /** Bepul yetkazishgacha qolgan qism (faqat ko'rinish uchun). */
   const freeDeliveryProgress = Math.min(1, itemsTotal / FREE_DELIVERY_FROM);
   const freeDeliveryRemaining = Math.max(0, FREE_DELIVERY_FROM - itemsTotal);
+  const freeDeliveryDone = freeDeliveryRemaining <= 0;
+  /** Progress chizig'i noldan katta ko'rinishi uchun minimal ulush. */
+  const progressFill = Math.max(freeDeliveryProgress, 0.04);
 
   useEffect(() => {
     if (open) {
@@ -207,240 +220,297 @@ export function CartDrawer({ open, onClose }: Props) {
     >
       <ModalScope>
         <View className="flex-1 justify-end">
-        <Animated.View
-          pointerEvents="none"
-          style={[StyleSheet.absoluteFill, backdropStyle, { backgroundColor: glass.scrim }]}
-        />
+          <Animated.View
+            pointerEvents="none"
+            style={[StyleSheet.absoluteFill, backdropStyle, { backgroundColor: glass.scrim }]}
+          />
 
-        {/* Panel tashqarisiga bosilsa savat yopiladi. */}
-        <Pressable
-          onPress={onClose}
-          accessibilityRole="button"
-          accessibilityLabel={t('common.close')}
-          style={StyleSheet.absoluteFill}
-        />
+          {/* Panel tashqarisiga bosilsa savat yopiladi. */}
+          <Pressable
+            onPress={onClose}
+            accessibilityRole="button"
+            accessibilityLabel={t('common.close')}
+            style={StyleSheet.absoluteFill}
+          />
 
-        {/* Panel o'zi bosishni ushlab qoladi — tashqi Pressable'ga o'tmaydi. */}
-        <Animated.View style={[styles.panelWrap, panelStyle]}>
-          <GlassContainer
-            tone="strong"
-            edge="top"
-            radius={RADIUS.xl}
-            padding={0}
-            blur={48}
-            shadow
-            shrink
-            tint={resolved === 'dark' ? 'rgba(8, 12, 24, 0.72)' : 'rgba(255, 255, 255, 0.6)'}
-          >
-            {/* Ushlagich: pastga tortilsa savat yopiladi. */}
-            <View {...panResponder.panHandlers} className="items-center pb-[4px] pt-[12px]">
-              <View
-                className="h-[4px] w-[40px] rounded-pill"
-                style={{ backgroundColor: glass.borderStrong }}
-              />
-            </View>
-
-            <View className="flex-row items-center justify-between px-[16px] pb-[8px] pt-[8px]">
-              <View className="flex-row items-baseline">
-                <Text className="font-bold text-[20px] text-ink">{t('cart.title')}</Text>
-                {itemCount > 0 ? (
-                  <Text className="ml-[8px] text-[13px] text-muted">{itemCount}</Text>
-                ) : null}
-              </View>
-              <View className="flex-row items-center">
-                {lines.length > 0 ? (
-                  <Pressable
-                    onPress={confirmClear}
-                    hitSlop={8}
-                    accessibilityRole="button"
-                    accessibilityLabel={t('cart.clearTitle')}
-                    style={[styles.clearBtn, { borderColor: glass.border }]}
-                  >
-                    <Ionicons name="trash-outline" size={12} color={colors.brandInk} />
-                    <Text className="ml-[4px] font-medium text-[12px] text-brand-ink">
-                      {t('common.clear')}
-                    </Text>
-                  </Pressable>
-                ) : null}
-                <Pressable
-                  onPress={onClose}
-                  hitSlop={8}
-                  accessibilityRole="button"
-                  accessibilityLabel={t('common.close')}
-                  className="ml-[8px] h-[32px] w-[32px] items-center justify-center rounded-pill"
-                  style={{ borderWidth: 1, borderColor: glass.border }}
-                >
-                  <Ionicons name="close" size={16} color={colors.ink} />
-                </Pressable>
-              </View>
-            </View>
-
-            {lines.length === 0 ? (
-              <View className="items-center px-[16px] pb-[32px] pt-[8px]">
-                <Ionicons name="cart-outline" size={36} color={colors.muted} />
-                <Text className="mt-[16px] font-semibold text-[16px] text-ink">
-                  {t('cart.empty')}
-                </Text>
-                <Text className="mt-[8px] text-center text-[13px] text-muted">
-                  {t('cart.emptyText')}
-                </Text>
-                <Button
-                  label={t('cart.viewMenu')}
-                  onPress={onClose}
-                  className="mt-[16px] px-[24px]"
+          {/* Panel o'zi bosishni ushlab qoladi — tashqi Pressable'ga o'tmaydi. */}
+          <Animated.View style={[styles.panelWrap, panelStyle]}>
+            <GlassContainer
+              tone="strong"
+              edge="top"
+              radius={RADIUS.xl}
+              padding={0}
+              blur={48}
+              shadow
+              shrink
+              tint={resolved === 'dark' ? 'rgba(8, 12, 24, 0.72)' : 'rgba(255, 255, 255, 0.6)'}
+            >
+              {/* Ushlagich: pastga tortilsa savat yopiladi. */}
+              <View {...panResponder.panHandlers} className="items-center pb-[6px] pt-[10px]">
+                <View
+                  className="h-[4px] w-[44px] rounded-pill"
+                  style={{ backgroundColor: glass.borderStrong }}
                 />
               </View>
-            ) : (
-              <>
-                <View className="px-[16px] pb-[8px]">
-                  <GlassContainer flat padding={16} radius={RADIUS.md}>
-                    <View className="flex-row items-center">
-                      <Ionicons name="bicycle" size={16} color={colors.brand} />
-                      <Text numberOfLines={2} className="ml-[8px] flex-1 text-[12px] text-ink">
-                        {freeDeliveryRemaining > 0
-                          ? t('cart.freeDeliveryProgress', {
-                              amount: formatSum(freeDeliveryRemaining, locale),
-                            })
-                          : t('cart.freeDeliveryReached')}
+
+              {/* Sarlavha: nom + soni, Tozalash va Yopish */}
+              <View className="flex-row items-center justify-between px-[20px] pb-[12px] pt-[4px]">
+                <View className="flex-row items-center">
+                  <Text className="font-bold text-[22px] text-ink">{t('cart.title')}</Text>
+                  {itemCount > 0 ? (
+                    <View className="ml-[10px] rounded-pill bg-brand-soft px-[10px] py-[3px]">
+                      <Text className="font-semibold text-[12px] text-brand-ink">{itemCount}</Text>
+                    </View>
+                  ) : null}
+                </View>
+                <View className="flex-row items-center">
+                  {lines.length > 0 ? (
+                    <Pressable
+                      onPress={confirmClear}
+                      hitSlop={6}
+                      accessibilityRole="button"
+                      accessibilityLabel={t('cart.clearTitle')}
+                      className="mr-[8px]"
+                      style={[styles.ghostBtn, { borderColor: glass.border, backgroundColor: glass.bg }]}
+                    >
+                      <Ionicons name="trash-outline" size={14} color={colors.brandInk} />
+                      <Text className="ml-[6px] font-medium text-[12px] text-brand-ink">
+                        {t('common.clear')}
+                      </Text>
+                    </Pressable>
+                  ) : null}
+                  <Pressable
+                    onPress={onClose}
+                    hitSlop={6}
+                    accessibilityRole="button"
+                    accessibilityLabel={t('common.close')}
+                    className="h-[36px] w-[36px] items-center justify-center rounded-pill"
+                    style={{ borderWidth: 1, borderColor: glass.border, backgroundColor: glass.bg }}
+                  >
+                    <Ionicons name="close" size={18} color={colors.ink} />
+                  </Pressable>
+                </View>
+              </View>
+
+              <View className="h-[1px] w-full" style={{ backgroundColor: glass.border }} />
+
+              {lines.length === 0 ? (
+                <View className="items-center px-[24px] pb-[36px] pt-[28px]">
+                  <View
+                    className="h-[72px] w-[72px] items-center justify-center rounded-pill"
+                    style={{
+                      backgroundColor: glass.bg,
+                      borderWidth: 1,
+                      borderColor: glass.border,
+                    }}
+                  >
+                    <Ionicons name="cart-outline" size={30} color={colors.muted} />
+                  </View>
+                  <Text className="mt-[16px] font-semibold text-[17px] text-ink">
+                    {t('cart.empty')}
+                  </Text>
+                  <Text className="mt-[6px] text-center text-[13px] leading-[18px] text-muted">
+                    {t('cart.emptyText')}
+                  </Text>
+                  <Button
+                    label={t('cart.viewMenu')}
+                    onPress={onClose}
+                    className="mt-[20px]"
+                  />
+                </View>
+              ) : (
+                <>
+                  {/* Bepul yetkazish holati */}
+                  <View className="px-[16px] pt-[14px]">
+                    <GlassContainer flat padding={16} radius={RADIUS.md}>
+                      <View className="flex-row items-center">
+                        <View
+                          className="h-[36px] w-[36px] items-center justify-center rounded-pill"
+                          style={{
+                            backgroundColor: freeDeliveryDone ? colors.goodSoft : glass.accentBg,
+                          }}
+                        >
+                          <Ionicons
+                            name={freeDeliveryDone ? 'checkmark-circle' : 'bicycle'}
+                            size={18}
+                            color={freeDeliveryDone ? colors.good : colors.brandInk}
+                          />
+                        </View>
+                        <View className="ml-[12px] flex-1">
+                          {freeDeliveryDone ? (
+                            <Text numberOfLines={1} className="text-[14px] font-semibold text-ink">
+                              {t('cart.freeDeliveryReached')}
+                            </Text>
+                          ) : (
+                            <>
+                              <Text numberOfLines={1} className="text-[12px] text-muted">
+                                {t('cart.freeDeliveryUntil')}
+                              </Text>
+                              <Text
+                                numberOfLines={1}
+                                className="mt-[2px] text-[14px] font-semibold"
+                                style={{ color: colors.brandInk }}
+                              >
+                                {t('cart.freeDeliveryLeft', {
+                                  amount: formatSum(freeDeliveryRemaining, locale),
+                                })}
+                              </Text>
+                            </>
+                          )}
+                        </View>
+                      </View>
+                      {freeDeliveryDone ? null : (
+                        <View style={[styles.track, { backgroundColor: glass.border }]}>
+                          <View style={{ flex: progressFill, overflow: 'hidden' }}>
+                            <LinearGradient
+                              colors={[colors.brandDeep, colors.brand]}
+                              start={{ x: 0, y: 0 }}
+                              end={{ x: 1, y: 0 }}
+                              style={{ height: 6, borderRadius: RADIUS.pill }}
+                            />
+                          </View>
+                          <View style={{ flex: 1 - progressFill }} />
+                        </View>
+                      )}
+                    </GlassContainer>
+                  </View>
+
+                  {restaurant ? (
+                    <View className="mt-[14px] flex-row items-center px-[20px]">
+                      <Ionicons name="storefront-outline" size={14} color={colors.muted} />
+                      <Text
+                        numberOfLines={1}
+                        ellipsizeMode="tail"
+                        className="ml-[6px] flex-1 text-[13px] font-medium text-ink"
+                      >
+                        {restaurant.name}
+                      </Text>
+                    </View>
+                  ) : null}
+
+                  <ScrollView
+                    overScrollMode="never"
+                    showsVerticalScrollIndicator={false}
+                    style={{ flexGrow: 0, flexShrink: 1 }}
+                    contentContainerStyle={{
+                      paddingHorizontal: 16,
+                      paddingTop: 10,
+                      paddingBottom: 10,
+                    }}
+                  >
+                    {lines.map((line) => {
+                      const dish = findDish(line.dishId);
+                      if (!dish) return null;
+                      const modifiers = modifierLabels(line.dishId, line.modifierIds);
+                      const lineTotal =
+                        dishUnitPrice(line.dishId, line.modifierIds) * line.qty;
+
+                      return (
+                        <View key={line.lineId} className="mb-[10px]">
+                          <GlassContainer flat padding={8} radius={RADIUS.md}>
+                            <View className="flex-row items-center">
+                              <RemoteImage
+                                uri={dish.image}
+                                style={{ width: 64, height: 64, borderRadius: RADIUS.md - 4 }}
+                                iconSize={20}
+                                transition={120}
+                              />
+                              <View className="ml-[12px] flex-1">
+                                <View className="flex-row items-start">
+                                  <Text
+                                    numberOfLines={2}
+                                    ellipsizeMode="tail"
+                                    className="flex-1 font-semibold text-[15px] leading-[20px] text-ink"
+                                  >
+                                    {dish.name}
+                                  </Text>
+                                  <Pressable
+                                    onPress={() => removeLine(line.lineId)}
+                                    hitSlop={8}
+                                    accessibilityRole="button"
+                                    accessibilityLabel={`${dish.name} ${t('cart.remove')}`}
+                                    className="-mr-[2px] -mt-[2px] h-[28px] w-[28px] items-center justify-center rounded-pill"
+                                  >
+                                    <Ionicons name="trash-outline" size={15} color={colors.muted} />
+                                  </Pressable>
+                                </View>
+                                {modifiers ? (
+                                  <Text
+                                    numberOfLines={1}
+                                    ellipsizeMode="tail"
+                                    className="mt-[2px] text-[12px] text-muted"
+                                  >
+                                    {modifiers}
+                                  </Text>
+                                ) : null}
+                                <View className="mt-[8px] flex-row items-center justify-between">
+                                  <Text className="font-semibold text-[15px] text-ink">
+                                    {formatSum(lineTotal, locale)}
+                                  </Text>
+                                  <QtyStepper
+                                    size={32}
+                                    value={line.qty}
+                                    onMinus={() => setQty(line.lineId, line.qty - 1)}
+                                    onPlus={() => setQty(line.lineId, line.qty + 1)}
+                                  />
+                                </View>
+                              </View>
+                            </View>
+                          </GlassContainer>
+                        </View>
+                      );
+                    })}
+                  </ScrollView>
+
+                  <View
+                    className="px-[16px] pt-[12px]"
+                    style={{ paddingBottom: Math.max(insets.bottom, 16) }}
+                  >
+                    <View className="h-[1px] w-full" style={{ backgroundColor: glass.border }} />
+                    <View className="mb-[10px] mt-[10px]">
+                      <SummaryRow label={t('cart.items')} value={formatSum(itemsTotal, locale)} />
+                      <SummaryRow
+                        label={t('cart.delivery')}
+                        value={deliveryFee === 0 ? t('cart.free') : formatSum(deliveryFee, locale)}
+                        valueColor={deliveryFee === 0 ? colors.good : undefined}
+                      />
+                    </View>
+                    <View
+                      className="flex-row items-center justify-between rounded-[16px] px-[14px] py-[12px]"
+                      style={{
+                        backgroundColor: glass.bg,
+                        borderWidth: 1,
+                        borderColor: glass.border,
+                      }}
+                    >
+                      <Text className="font-semibold text-[15px] text-ink">
+                        {t('common.total')}
+                      </Text>
+                      <Text className="font-bold text-[24px] text-ink">
+                        {formatSum(total, locale)}
                       </Text>
                     </View>
 
-                    <View
-                      style={[styles.track, { backgroundColor: glass.border }]}
-                    >
-                      <View
-                        style={[
-                          styles.fill,
-                          { flex: freeDeliveryProgress, backgroundColor: colors.brand },
-                        ]}
-                      />
-                      <View style={{ flex: 1 - freeDeliveryProgress }} />
-                    </View>
-                  </GlassContainer>
-                </View>
-
-                <ScrollView overScrollMode="never"
-                  showsVerticalScrollIndicator={false}
-                  style={{ flexGrow: 0, flexShrink: 1 }}
-                  contentContainerStyle={{
-                    paddingHorizontal: 16,
-                    paddingTop: 4,
-                    paddingBottom: 8,
-                  }}
-                >
-                  {lines.map((line) => {
-                    const dish = findDish(line.dishId);
-                    if (!dish) return null;
-                    const modifiers = modifierLabels(line.dishId, line.modifierIds);
-                    const lineTotal =
-                      dishUnitPrice(line.dishId, line.modifierIds) * line.qty;
-
-                    return (
-                      <View key={line.lineId} className="mb-[8px]">
-                        <GlassContainer flat padding={8} radius={RADIUS.md}>
-                          <View className="flex-row items-start">
-                            <RemoteImage
-                              uri={dish.image}
-                              style={{ width: 56, height: 56, borderRadius: RADIUS.sm }}
-                              iconSize={18}
-                              transition={120}
-                            />
-                            <View className="ml-[12px] flex-1">
-                              <View className="flex-row items-start">
-                                <Text
-                                  numberOfLines={2}
-                                  ellipsizeMode="tail"
-                                  className="flex-1 pr-[8px] font-semibold text-[15px] text-ink"
-                                >
-                                  {dish.name}
-                                </Text>
-                                <Pressable
-                                  onPress={() => removeLine(line.lineId)}
-                                  hitSlop={10}
-                                  accessibilityRole="button"
-                                  accessibilityLabel={`${dish.name} ${t('cart.remove')}`}
-                                  className="h-[24px] w-[24px] items-center justify-center"
-                                >
-                                  <Ionicons name="trash-outline" size={15} color={colors.muted} />
-                                </Pressable>
-                              </View>
-                              {modifiers ? (
-                                <Text
-                                  numberOfLines={1}
-                                  ellipsizeMode="tail"
-                                  className="mt-[2px] text-[11px] text-muted"
-                                >
-                                  {modifiers}
-                                </Text>
-                              ) : null}
-                              <View className="mt-[8px] flex-row items-center justify-between">
-                                <Text
-                                  className="font-semibold text-[14px]"
-                                  style={{ color: colors.brandInk }}
-                                >
-                                  {formatSum(lineTotal, locale)}
-                                </Text>
-                                <QtyStepper
-                                  size={32}
-                                  value={line.qty}
-                                  onMinus={() => setQty(line.lineId, line.qty - 1)}
-                                  onPlus={() => setQty(line.lineId, line.qty + 1)}
-                                />
-                              </View>
-                            </View>
-                          </View>
-                        </GlassContainer>
-                      </View>
-                    );
-                  })}
-                </ScrollView>
-
-                <View
-                  className="px-[16px] pt-[8px]"
-                  style={{ paddingBottom: Math.max(insets.bottom, 16) }}
-                >
-                  <View
-                    className="h-[1px] w-full"
-                    style={{ backgroundColor: glass.border }}
-                  />
-                  <View className="mt-[8px]">
-                    <SummaryRow label={t('cart.items')} value={formatSum(itemsTotal, locale)} />
-                    <SummaryRow
-                      label={t('cart.delivery')}
-                      value={deliveryFee === 0 ? t('cart.free') : formatSum(deliveryFee, locale)}
+                    <Button
+                      label={t('cart.order')}
+                      size="lg"
+                      className="mt-[12px]"
+                      disabled={lines.length === 0}
+                      onPress={() => {
+                        onClose();
+                        navigation.navigate('Checkout');
+                      }}
                     />
-                  </View>
-                  <View
-                    className="my-[8px] h-[1px] w-full"
-                    style={{ backgroundColor: glass.border }}
-                  />
-                  <View className="flex-row items-center justify-between">
-                    <Text className="text-[13px] text-muted">{t('common.total')}</Text>
-                    <Text className="font-bold text-[22px]" style={{ color: colors.brandInk }}>
-                      {formatSum(total, locale)}
-                    </Text>
-                  </View>
 
-                  <Button
-                    label={t('cart.order')}
-                    size="lg"
-                    className="mt-[12px]"
-                    disabled={lines.length === 0}
-                    onPress={() => {
-                      onClose();
-                      navigation.navigate('Checkout');
-                    }}
-                  />
-
-                  <View className="mt-[8px] flex-row items-center justify-center">
-                    <Ionicons name="lock-closed" size={12} color={colors.muted} />
-                    <Text className="ml-[4px] text-[11px] text-muted">{t('cart.secure')}</Text>
+                    <View className="mt-[10px] flex-row items-center justify-center">
+                      <Ionicons name="lock-closed" size={12} color={colors.muted} />
+                      <Text className="ml-[5px] text-[11px] text-muted">{t('cart.secure')}</Text>
+                    </View>
                   </View>
-                </View>
-              </>
-            )}
-          </GlassContainer>
-        </Animated.View>
+                </>
+              )}
+            </GlassContainer>
+          </Animated.View>
         </View>
       </ModalScope>
     </Modal>

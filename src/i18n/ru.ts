@@ -143,6 +143,8 @@ export const ru: typeof uz = {
     free: 'Бесплатно',
     order: 'Оформить заказ',
     freeDeliveryProgress: 'До бесплатной доставки осталось {amount}',
+    freeDeliveryUntil: 'До бесплатной доставки',
+    freeDeliveryLeft: 'Осталось {amount}',
     freeDeliveryReached: 'Доставка бесплатно!',
     secure: 'Безопасная оплата',
     remove: 'удалить',

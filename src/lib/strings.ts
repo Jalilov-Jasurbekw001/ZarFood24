@@ -149,6 +149,8 @@ export const t = {
     order: 'Buyurtma berish',
     remove: "o'chirish",
     freeDeliveryProgress: "Yetkazish bepul bo'lishiga {amount} qoldi",
+    freeDeliveryUntil: 'Bepul yetkazishgacha',
+    freeDeliveryLeft: '{amount} qoldi',
     freeDeliveryReached: 'Yetkazish bepul!',
     secure: "Xavfsiz to'lov",
   },
