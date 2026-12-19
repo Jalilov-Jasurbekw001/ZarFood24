@@ -1,7 +1,7 @@
 import { Ionicons } from '@expo/vector-icons';
 import { useNavigation } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
   KeyboardAvoidingView,
@@ -16,6 +16,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { GlassContainer } from '../components/GlassContainer';
 import { Button } from '../components/Button';
+import { EmptyState } from '../components/EmptyState';
 import { OrderSummary } from '../components/OrderSummary';
 import { formatSum } from '../lib/format';
 import { success } from '../lib/haptics';
@@ -96,6 +97,15 @@ export function PaymentScreen() {
   const [expiry, setExpiry] = useState('');
   const [loading, setLoading] = useState(false);
   const locked = useRef(false);
+  const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  // Ekrandan chiqib ketilsa — kutilayotgan to'lov bekor qilinadi (buyurtma yaratilmaydi).
+  useEffect(
+    () => () => {
+      if (timerRef.current) clearTimeout(timerRef.current);
+    },
+    [],
+  );
 
   const cardDigits = cardNumber.replace(/\D/g, '');
   const cardOk = cardDigits.length === 16;
@@ -111,7 +121,7 @@ export function PaymentScreen() {
     setCardLast4(cardLast4);
 
     // Demo: haqiqiy to'lov so'rovi yo'q, faqat 600 ms kutish.
-    setTimeout(() => {
+    timerRef.current = setTimeout(() => {
       const orderId = placeOrder({
         lines: toOrderLines(lines),
         itemsTotal,
@@ -129,6 +139,21 @@ export function PaymentScreen() {
       navigation.replace('Confirmation', { orderId });
     }, 600);
   };
+
+  if (!loading && lines.length === 0) {
+    return (
+      <View className="flex-1 justify-center">
+        <EmptyState
+          icon="cart-outline"
+          title={t('checkout.emptyTitle')}
+          text={t('checkout.emptyText')}
+          actionLabel={t('checkout.backToMenu')}
+          onAction={() => navigation.popToTop()}
+        />
+      </View>
+    );
+  }
+
 
   return (
     <KeyboardAvoidingView
@@ -156,7 +181,7 @@ export function PaymentScreen() {
               key={method.id}
               onPress={() => setPayMethod(method.id)}
               accessibilityRole="radio"
-              accessibilityState={{ selected }}
+              accessibilityState={{ checked: selected }}
               className="mt-[10px] flex-row items-center rounded-card px-[14px] py-[12px]"
               style={{
                 minHeight: 60,

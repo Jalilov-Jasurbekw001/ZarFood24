@@ -265,7 +265,7 @@ export const t = {
     help: 'Yordam',
     support: "Qo'llab-quvvatlash",
     about: 'Ilova haqida',
-    aboutText: 'ZarFood24 · versiya 1.0.1',
+    aboutText: 'ZarFood24 · versiya 1.0.3',
     clearData: "Ma'lumotlarni tozalash",
     clearDataNote: "Demo: barcha buyurtmalar o'chadi",
     clearDataTitle: "Ma'lumotlarni tozalash",

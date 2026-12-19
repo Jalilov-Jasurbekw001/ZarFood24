@@ -52,7 +52,10 @@ export class ErrorBoundary extends Component<Props, State> {
               accessibilityLabel={i18n.t('errors.retry')}
               className="mt-[18px] h-[52px] items-center justify-center rounded-btn bg-brand px-[28px]"
             >
-              <Text className="font-semibold text-[16px] text-ink">{i18n.t('errors.retry')}</Text>
+              <Text
+                className="font-semibold text-[16px]"
+                style={{ color: colors.onBrand }}
+              >{i18n.t('errors.retry')}</Text>
             </Pressable>
           </View>
         </GlassContainer>

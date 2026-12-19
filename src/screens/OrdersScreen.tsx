@@ -18,6 +18,7 @@ import { useNow } from '../lib/useNow';
 import { error as errorHaptic, light } from '../lib/haptics';
 import { STAGE_LABEL_KEY } from '../lib/orderStatus';
 import type { RootStackParamList, TabParamList } from '../navigation/types';
+import type { Dish } from '../mock/restaurants';
 import { MAX_LINE_QTY, useCartStore } from '../store/cart';
 import { useLocaleStore, type Locale } from '../store/locale';
 import { useOrdersStore, type Order } from '../store/orders';
@@ -125,6 +126,8 @@ export function OrdersScreen() {
   const orders = useOrdersStore((state) => state.orders);
   const activeOrderId = useOrdersStore((state) => state.activeOrderId);
   const addLine = useCartStore((state) => state.addLine);
+  const clearCart = useCartStore((state) => state.clear);
+  const cartRestaurantId = useCartStore((state) => state.restaurantId);
   const reorderLock = useRef(false);
   const now = useNow(60000);
 
@@ -141,46 +144,82 @@ export function OrdersScreen() {
     (order: Order) => {
       if (reorderLock.current) return;
       reorderLock.current = true;
+      const releaseLock = () => {
+        reorderLock.current = false;
+      };
 
-      let added = 0;
-      for (const line of order.lines) {
-        const dish = findDish(line.dishId);
-        if (!dish) continue;
-        // Savatda modifier label'lari saqlanadi — id'lar mock'dan qaytariladi.
-        const modifierIds = dish.modifiers
-          .filter((modifier) => line.modifiers.includes(modifier.label))
-          .map((modifier) => modifier.id);
-        const times = Math.min(line.qty, MAX_LINE_QTY);
-        for (let index = 0; index < times; index += 1) {
-          addLine({ id: dish.id, restaurantId: dish.restaurantId }, modifierIds);
-        }
-        added += 1;
-      }
+      type ReorderItem = { dish: Dish; modifierIds: string[]; times: number };
+      const items = order.lines
+        .map<ReorderItem | null>((line) => {
+          const dish = findDish(line.dishId);
+          if (!dish) return null;
+          // Savatda modifier label'lari saqlanadi — id'lar mock'dan qaytariladi.
+          const modifierIds = dish.modifiers
+            .filter((modifier) => line.modifiers.includes(modifier.label))
+            .map((modifier) => modifier.id);
+          return { dish, modifierIds, times: Math.min(line.qty, MAX_LINE_QTY) };
+        })
+        .filter((item): item is ReorderItem => item !== null);
 
-      if (added > 0) {
-        light();
-        Alert.alert(t('orders.reorderTitle'), t('orders.reorderText', { count: added }), [
-          {
-            text: t('common.continue'),
-            onPress: () => {
-              reorderLock.current = false;
-              navigation.navigate('Checkout');
-            },
-          },
-        ]);
-      } else {
+      if (items.length === 0) {
         errorHaptic();
-        Alert.alert(t('orders.reorderMissingTitle'), t('orders.reorderMissingText'), [
-          {
-            text: t('common.ok'),
-            onPress: () => {
-              reorderLock.current = false;
-            },
-          },
-        ]);
+        Alert.alert(
+          t('orders.reorderMissingTitle'),
+          t('orders.reorderMissingText'),
+          [{ text: t('common.ok'), onPress: releaseLock }],
+          { onDismiss: releaseLock },
+        );
+        return;
       }
+
+      const addItems = () => {
+        for (const item of items) {
+          for (let index = 0; index < item.times; index += 1) {
+            addLine({ id: item.dish.id, restaurantId: item.dish.restaurantId }, item.modifierIds);
+          }
+        }
+        light();
+        Alert.alert(
+          t('orders.reorderTitle'),
+          t('orders.reorderText', { count: items.length }),
+          [
+            {
+              text: t('common.continue'),
+              onPress: () => {
+                releaseLock();
+                navigation.navigate('Checkout');
+              },
+            },
+          ],
+          { onDismiss: releaseLock },
+        );
+      };
+
+      // Savatda boshqa restoran taomlari bo'lsa — avval tasdiq so'raymiz.
+      const targetRestaurantId = items[0].dish.restaurantId;
+      if (cartRestaurantId && cartRestaurantId !== targetRestaurantId) {
+        Alert.alert(
+          t('restaurant.switchCartTitle'),
+          t('restaurant.switchCartText'),
+          [
+            { text: t('common.cancel'), style: 'cancel', onPress: releaseLock },
+            {
+              text: t('restaurant.switchCartConfirm'),
+              style: 'destructive',
+              onPress: () => {
+                clearCart();
+                addItems();
+              },
+            },
+          ],
+          { onDismiss: releaseLock },
+        );
+        return;
+      }
+
+      addItems();
     },
-    [addLine, navigation, t],
+    [addLine, cartRestaurantId, clearCart, navigation, t],
   );
 
   const openOrder = useCallback(

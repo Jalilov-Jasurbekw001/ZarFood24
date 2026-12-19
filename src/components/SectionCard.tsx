@@ -1,5 +1,4 @@
 import type { ReactNode } from 'react';
-import {} from 'react-native';
 import { Text } from './Text';
 
 import { GlassCard } from './GlassContainer';

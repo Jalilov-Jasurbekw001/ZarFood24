@@ -258,7 +258,7 @@ export const ru: typeof uz = {
     help: 'Помощь',
     support: 'Поддержка',
     about: 'О приложении',
-    aboutText: 'ZarFood24 · версия 1.0.1',
+    aboutText: 'ZarFood24 · версия 1.0.3',
     clearData: 'Очистить данные',
     clearDataNote: 'Демо: все заказы будут удалены',
     clearDataTitle: 'Очистить данные',

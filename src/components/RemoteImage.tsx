@@ -16,7 +16,9 @@ type Props = {
 /** expo-image + xato bo'lsa sunken fon va restaurant ikonkasi. */
 export function RemoteImage({ uri, style, iconSize = 22, transition = 150 }: Props) {
   const { colors } = useTheme();
-  const [failed, setFailed] = useState(false);
+  // Xato bo'lgan manzil saqlanadi: `uri` o'zgarsa xato holati o'zi tiklanadi.
+  const [failedUri, setFailedUri] = useState<string | null>(null);
+  const failed = failedUri === uri;
 
   if (failed || !uri) {
     return (
@@ -35,7 +37,7 @@ export function RemoteImage({ uri, style, iconSize = 22, transition = 150 }: Pro
       style={style as StyleProp<ImageStyle>}
       contentFit="cover"
       transition={transition}
-      onError={() => setFailed(true)}
+      onError={() => setFailedUri(uri)}
     />
   );
 }
