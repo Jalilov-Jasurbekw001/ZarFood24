@@ -182,6 +182,7 @@ export function PaymentScreen() {
               onPress={() => setPayMethod(method.id)}
               accessibilityRole="radio"
               accessibilityState={{ checked: selected }}
+              aria-checked={selected}
               className="mt-[10px] flex-row items-center rounded-card px-[14px] py-[12px]"
               style={{
                 minHeight: 60,
