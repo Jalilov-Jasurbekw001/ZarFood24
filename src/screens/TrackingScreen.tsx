@@ -187,11 +187,11 @@ export function TrackingScreen() {
         <View className="flex-row items-center justify-between">
           <Text
             numberOfLines={1}
-            className="mr-[8px] flex-1 font-bold text-[20px] text-ink"
+            className="mr-[8px] flex-1 font-bold text-[18px] text-ink"
           >
             {t('status.eta', { min: etaLeft })}
           </Text>
-          <View className="rounded-pill bg-brand-soft px-[10px] py-[4px]">
+          <View className="rounded-pill bg-brand-soft px-[8px] py-[4px]">
             <Text numberOfLines={1} className="font-semibold text-[11px] text-brand-ink">
               {order.id}
             </Text>

@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { Pressable, type StyleProp, type ViewStyle } from 'react-native';
+import { Pressable, type Insets, type StyleProp, type ViewStyle } from 'react-native';
 import Animated, {
   useAnimatedStyle,
   useSharedValue,
@@ -17,6 +17,7 @@ type Props = {
   className?: string;
   accessibilityLabel?: string;
   accessibilityRole?: 'button' | 'link';
+  hitSlop?: number | Insets;
 };
 
 export function PressableScale({
@@ -28,6 +29,7 @@ export function PressableScale({
   className,
   accessibilityLabel,
   accessibilityRole = 'button',
+  hitSlop,
 }: Props) {
   const value = useSharedValue(1);
 
@@ -48,6 +50,7 @@ export function PressableScale({
       accessibilityRole={accessibilityRole}
       accessibilityLabel={accessibilityLabel}
       accessibilityState={{ disabled }}
+      hitSlop={hitSlop}
       className={className}
       style={[animatedStyle, style]}
     >

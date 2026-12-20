@@ -205,13 +205,14 @@ function CompactCard({ restaurant, rank, onPress }: Props) {
               </Text>
             </View>
             <Text numberOfLines={1} className="mt-[6px] text-[11px] text-muted">
-              {`${eta} · `}
-              <Text
-                className="font-medium text-[11px]"
-                style={{ color: isFree ? colors.good : colors.muted }}
-              >
-                {t('restaurant.deliveryLabel', { price: delivery })}
-              </Text>
+              {eta}
+            </Text>
+            <Text
+              numberOfLines={1}
+              className="mt-[2px] text-[10.5px] font-medium"
+              style={{ color: isFree ? colors.good : colors.muted }}
+            >
+              {t('restaurant.deliveryLabel', { price: delivery })}
             </Text>
           </View>
         </View>

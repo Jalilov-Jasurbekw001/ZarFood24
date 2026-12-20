@@ -78,10 +78,12 @@ const styles = StyleSheet.create({
 
 export function DishSheet({ dish, onClose, onAdd }: Props) {
   const { t } = useTranslation();
-  const { colors, glass } = useTheme();
+  const { colors, glass, resolved } = useTheme();
   const locale = useLocaleStore((state) => state.locale);
   const insets = useSafeAreaInsets();
   const { height } = useWindowDimensions();
+  /** Past ekranlarda ixcham rejim — tavsif va narx uchun joy qoladi. */
+  const compact = height < 620;
   const [qty, setQty] = useState(1);
   const [selected, setSelected] = useState<string[]>([]);
   const [favorite, setFavorite] = useState(false);
@@ -211,7 +213,15 @@ export function DishSheet({ dish, onClose, onAdd }: Props) {
 
         {/* Panel o'zi bosishni ushlab qoladi — tashqi Pressable'ga o'tmaydi. */}
         <Animated.View style={[styles.panelWrap, panelStyle]}>
-          <GlassContainer tone="strong" edge="top" radius={RADIUS.xl} padding={0} blur={48} shadow>
+          <GlassContainer
+            tone="strong"
+            edge="top"
+            radius={RADIUS.xl}
+            padding={0}
+            blur={48}
+            shadow
+            tint={resolved === 'dark' ? 'rgba(8, 12, 24, 0.78)' : 'rgba(255, 255, 255, 0.6)'}
+          >
             {current ? (
               <>
                 <ScrollView overScrollMode="never"
@@ -226,7 +236,7 @@ export function DishSheet({ dish, onClose, onAdd }: Props) {
                     </View>
                     <RemoteImage
                       uri={current.image}
-                      style={{ width: '100%', height: 200 }}
+                      style={{ width: '100%', height: compact ? 150 : 200 }}
                       iconSize={40}
                     />
 
@@ -368,8 +378,8 @@ export function DishSheet({ dish, onClose, onAdd }: Props) {
                 </ScrollView>
 
                 <View
-                  className="px-[16px] pt-[16px]"
-                  style={{ paddingBottom: Math.max(insets.bottom, 16) }}
+                  className={compact ? 'px-[16px] pt-[10px]' : 'px-[16px] pt-[16px]'}
+                  style={{ paddingBottom: Math.max(insets.bottom, compact ? 12 : 16) }}
                 >
                   <GlassCard tone="strong" radius={RADIUS.lg} padding={16} shadow>
                     <View className="flex-row items-center justify-between">
@@ -382,7 +392,10 @@ export function DishSheet({ dish, onClose, onAdd }: Props) {
                       />
                     </View>
 
-                    <View className="mt-[16px] flex-row items-end justify-between">
+                    <View
+                      className="flex-row items-end justify-between"
+                      style={{ marginTop: compact ? 10 : 16 }}
+                    >
                       <Text className="text-[12px] text-muted">{t('common.total')}</Text>
                       <Text className="font-bold text-[22px]" style={{ color: colors.brandInk }}>
                         {formatSum(total, locale)}
@@ -392,7 +405,7 @@ export function DishSheet({ dish, onClose, onAdd }: Props) {
                     <Button
                       label={t('dish.add')}
                       size="lg"
-                      className="mt-[16px]"
+                      className={compact ? 'mt-[12px]' : 'mt-[16px]'}
                       onPress={() => onAdd(current, selected, qty)}
                     />
                   </GlassCard>

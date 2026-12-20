@@ -54,12 +54,14 @@ export function Button({
       className={className}
       style={{
         borderRadius: RADIUS.md,
-        backgroundColor: primary ? colors.brand : 'transparent',
+        // O'chirilgan asosiy tugmada fon Pressable ichida (opacity bilan birga so'nadi).
+        backgroundColor: primary && !inactive ? colors.brand : 'transparent',
+        // Soya faqat faol asosiy (orange) tugmada — ghost/danger/o'chiq tugmalar soyasiz.
         shadowColor: primary ? colors.brand : glass.shadowColor,
-        shadowOpacity: primary ? 0.34 : glass.shadowOpacity,
-        shadowRadius: primary ? 20 : 16,
-        shadowOffset: { width: 0, height: primary ? 10 : 8 },
-        elevation: primary ? 8 : 6,
+        shadowOpacity: primary && !inactive ? 0.34 : 0,
+        shadowRadius: primary && !inactive ? 20 : 0,
+        shadowOffset: { width: 0, height: primary && !inactive ? 10 : 0 },
+        elevation: primary && !inactive ? 8 : 0,
       }}
     >
       <Pressable
@@ -78,7 +80,7 @@ export function Button({
           justifyContent: 'center',
           borderWidth: primary ? 0 : 1,
           borderColor: danger ? 'transparent' : glass.borderStrong,
-          backgroundColor: primary ? 'transparent' : danger ? colors.badSoft : glass.bg,
+          backgroundColor: primary ? colors.brand : danger ? colors.badSoft : glass.bg,
           opacity: inactive ? 0.4 : pressed ? 0.88 : 1,
           transform: [{ scale: pressed && !inactive ? 0.985 : 1 }],
         })}

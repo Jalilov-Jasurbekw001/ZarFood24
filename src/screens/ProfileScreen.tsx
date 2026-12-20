@@ -1,3 +1,4 @@
+import { Ionicons } from '@expo/vector-icons';
 import type { BottomTabNavigationProp } from '@react-navigation/bottom-tabs';
 import type { CompositeNavigationProp } from '@react-navigation/native';
 import { useNavigation } from '@react-navigation/native';
@@ -208,7 +209,7 @@ export function ProfileScreen() {
             <View className="h-[56px] w-[56px] items-center justify-center rounded-pill bg-brand-soft">
               <Text className="font-bold text-[20px] text-ink">{initial}</Text>
             </View>
-            <View className="mx-[12px] flex-1">
+            <View className="ml-[12px] mr-[8px] flex-1">
               <Text numberOfLines={1} className="font-semibold text-[17px] text-ink">
                 {displayName}
               </Text>
@@ -220,9 +221,10 @@ export function ProfileScreen() {
               onPress={openProfile}
               accessibilityRole="button"
               accessibilityLabel={t('profile.edit')}
-              hitSlop={8}
+              hitSlop={4}
+              className="h-[40px] w-[40px] items-center justify-center rounded-pill bg-brand-soft"
             >
-              <Text className="font-medium text-[13px] text-brand-ink">{t('profile.edit')}</Text>
+              <Ionicons name="pencil" size={16} color={colors.brandInk} />
             </Pressable>
           </View>
         </GlassCard>

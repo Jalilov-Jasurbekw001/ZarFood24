@@ -3,7 +3,7 @@ import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
 import { BlurView } from 'expo-blur';
 import type { ComponentProps } from 'react';
 import { useTranslation } from 'react-i18next';
-import { StyleSheet, View } from 'react-native';
+import { StyleSheet, View, useWindowDimensions } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { HomeScreen } from '../screens/HomeScreen';
@@ -35,6 +35,11 @@ export function RootTabs() {
   const { t } = useTranslation();
   const { colors, glass, resolved, blurTarget } = useTheme();
   const insets = useSafeAreaInsets();
+  const { width } = useWindowDimensions();
+  // Tor telefonlarda (320–360) yorliqlar kesilmasligi uchun bar kengroq va shrift kichikroq.
+  const narrow = width < 360;
+  const barMargin = narrow ? 10 : BAR_MARGIN;
+  const labelSize = narrow ? 10 : 11;
 
   const activeOrder = useOrdersStore((state) =>
     state.activeOrderId
@@ -64,8 +69,8 @@ export function RootTabs() {
         tabBarHideOnKeyboard: true,
         tabBarStyle: {
           position: 'absolute',
-          left: BAR_MARGIN,
-          right: BAR_MARGIN,
+          left: barMargin,
+          right: barMargin,
           bottom: Math.max(insets.bottom, BAR_MARGIN),
           // minHeight: font-scale 1.3 da yorliqlar sig'ishi uchun bar o'sadi.
           minHeight: BAR_HEIGHT,
@@ -109,7 +114,11 @@ export function RootTabs() {
             />
           </View>
         ),
-        tabBarLabelStyle: { fontFamily: 'Inter_500Medium', fontSize: 11 },
+        tabBarLabelStyle: {
+          fontFamily: 'Inter_500Medium',
+          fontSize: labelSize,
+          includeFontPadding: false,
+        },
         tabBarIcon: ({ focused, color }) => (
           <Ionicons
             name={focused ? ICONS[route.name].active : ICONS[route.name].inactive}

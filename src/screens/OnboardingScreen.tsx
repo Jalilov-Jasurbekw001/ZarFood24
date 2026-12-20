@@ -3,7 +3,7 @@ import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { LinearGradient } from 'expo-linear-gradient';
 import { StatusBar } from 'expo-status-bar';
 import { useTranslation } from 'react-i18next';
-import { Image, Pressable, StyleSheet, View, useWindowDimensions } from 'react-native';
+import { Image, Pressable, ScrollView, StyleSheet, View, useWindowDimensions } from 'react-native';
 import { Text } from '../components/Text';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
@@ -30,7 +30,11 @@ export function OnboardingScreen({ navigation }: Props) {
   const { width, height } = useWindowDimensions();
   // Rasm o'z nisbatini saqlaydi: ramka balandligi cheklanadi, kengligi shundan
   // hisoblanadi. Shu bilan qora hoshiya va kesilish bo'lmaydi.
-  const artHeight = Math.min(Math.round(height * 0.44), Math.round((width - 64) * ART_RATIO));
+  // Past ekranlarda (masalan 568px) rasm biroz kichikroq — hamma narsa scrollsiz sig'adi.
+  const artHeight = Math.min(
+    Math.round(height * (height < 620 ? 0.4 : 0.44)),
+    Math.round((width - 64) * ART_RATIO),
+  );
   const artWidth = Math.round(artHeight / ART_RATIO);
 
   /** Ikkala tugma ham ilovaning asosiy qismiga (Tabs) o'tadi. */
@@ -74,6 +78,12 @@ export function OnboardingScreen({ navigation }: Props) {
       </View>
 
       <SafeAreaView edges={['top', 'bottom']} className="flex-1">
+        {/* Kichik ekran yoki katta shriftda kontent kesilmasin — scroll imkoni. */}
+        <ScrollView
+          showsVerticalScrollIndicator={false}
+          bounces={false}
+          contentContainerStyle={{ flexGrow: 1 }}
+        >
         <View className="items-center pt-[8px]">
           <View style={styles.badge}>
             <Text numberOfLines={1} style={styles.badgeText}>
@@ -82,7 +92,7 @@ export function OnboardingScreen({ navigation }: Props) {
           </View>
         </View>
 
-        <View className="flex-1 items-center justify-center">
+        <View className="flex-1 items-center justify-center py-[16px]">
           {/* Rasm o'zining qora foni bilan keladi — uni yumaloq ramka ichiga
               olib, pastdan fon rangiga singdirib yuboramiz. */}
           <View style={[styles.artFrameShadow, { width: artWidth, height: artHeight }]}>
@@ -154,6 +164,7 @@ export function OnboardingScreen({ navigation }: Props) {
             </View>
           </GlassContainer>
         </View>
+        </ScrollView>
       </SafeAreaView>
     </View>
   );
@@ -210,8 +221,8 @@ const styles = StyleSheet.create({
     borderColor: 'rgba(255, 255, 255, 0.12)',
   },
   wordmark: {
-    fontSize: 40,
-    lineHeight: 44,
+    fontSize: 38,
+    lineHeight: 42,
     fontWeight: '700',
     letterSpacing: -1.5,
     color: dark.ink,

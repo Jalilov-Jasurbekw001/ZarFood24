@@ -64,15 +64,17 @@ export function RestaurantCard({ restaurant, onPress, variant = 'grid' }: Props)
                   {restaurant.rating.toFixed(1)}
                 </Text>
               </View>
-              <Text
-                numberOfLines={2}
-                ellipsizeMode="tail"
-                className="mt-[8px] text-[13px] text-muted"
-              >
-                {`${eta} · ${t('restaurant.minOrder', {
-                  price: formatSum(restaurant.minOrder, locale),
-                })}`}
-              </Text>
+              <View className="mt-[6px] flex-row flex-wrap items-center">
+                <Text numberOfLines={1} className="text-[12px] text-muted">
+                  {eta}
+                </Text>
+                <Text className="mx-[4px] text-[12px] text-muted">{'·'}</Text>
+                <Text numberOfLines={1} className="text-[12px] text-muted">
+                  {t('restaurant.minOrder', {
+                    price: formatSum(restaurant.minOrder, locale),
+                  })}
+                </Text>
+              </View>
             </View>
           </View>
         </GlassCard>

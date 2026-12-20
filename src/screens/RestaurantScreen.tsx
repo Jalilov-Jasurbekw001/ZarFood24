@@ -202,18 +202,20 @@ export function RestaurantScreen({ route, navigation }: Props) {
       ? t('restaurant.freeDelivery')
       : formatNumber(restaurant.deliveryFee);
   const eta = formatEta(restaurant.etaMin, restaurant.etaMax, locale);
-  const meta = `${eta} · ${t('restaurant.deliveryLabel', {
-    price: delivery,
-  })} · ${t('restaurant.minOrderDotted', {
-    price: formatNumber(restaurant.minOrder),
-  })}`;
+  // NBSP: har bir bo'lak butun qoladi, satr faqat "·" atrofida bo'linadi.
+  const nb = (text: string) => text.replace(/ /g, '\u00A0');
+  const metaParts = [
+    eta,
+    t('restaurant.deliveryLabel', { price: delivery }),
+    t('restaurant.minOrderDotted', { price: formatNumber(restaurant.minOrder) }),
+  ].map(nb);
 
   return (
     <View className="flex-1">
       <ScrollView overScrollMode="never"
         showsVerticalScrollIndicator={false}
         keyboardShouldPersistTaps="handled"
-        contentContainerStyle={{ paddingBottom: showCartBar ? 136 : 32 }}
+        contentContainerStyle={{ paddingBottom: (showCartBar ? 136 : 32) + insets.bottom }}
       >
         {loading ? (
           <View>
@@ -315,8 +317,10 @@ export function RestaurantScreen({ route, navigation }: Props) {
                 </Text>
               </View>
 
-              <Text numberOfLines={1} ellipsizeMode="tail" className="mt-[8px] text-[13px] text-muted">
-                {meta}
+              <Text numberOfLines={2} ellipsizeMode="tail" className="mt-[8px] text-[13px] leading-[18px] text-muted">
+                {metaParts.map((part, index) => (
+                  <Text key={part}>{`${index > 0 ? ' · ' : ''}${part}`}</Text>
+                ))}
               </Text>
             </GlassCard>
 

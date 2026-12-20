@@ -3,7 +3,8 @@ import type { Locale } from '../store/locale';
 
 function groupDigits(value: number): string {
   const rounded = Math.abs(Math.round(value)).toString();
-  return rounded.replace(/\B(?=(\d{3})+(?!\d))/g, ' ');
+  // NBSP: "25 000 so'm" tor joyda "so'm" bilan ajralib ketmasin.
+  return rounded.replace(/\B(?=(\d{3})+(?!\d))/g, '\u00A0');
 }
 
 const pad = (value: number): string => `${value}`.padStart(2, '0');
@@ -12,7 +13,7 @@ const pad = (value: number): string => `${value}`.padStart(2, '0');
 export function formatSum(value: number, locale: Locale = 'uz'): string {
   const sign = value < 0 ? '-' : '';
   const suffix = i18n.t('moneySuffix', { lng: locale });
-  return `${sign}${groupDigits(value)} ${suffix}`;
+  return `${sign}${groupDigits(value)}\u00A0${suffix}`;
 }
 
 /** 2140 -> "2 140" (valyutasiz, tor joylarda) */

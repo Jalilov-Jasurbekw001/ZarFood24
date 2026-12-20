@@ -272,7 +272,8 @@ export function HomeScreen() {
                 scale={0.94}
                 accessibilityRole="button"
                 accessibilityLabel={t('home.all')}
-                className="h-[34px] flex-row items-center rounded-pill px-[12px]"
+                hitSlop={6}
+                className="h-[40px] flex-row items-center rounded-pill px-[14px]"
                 style={{ backgroundColor: colors.brandSoft }}
               >
                 <Text className="font-semibold text-[13px]" style={{ color: colors.brandInk }}>
