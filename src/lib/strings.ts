@@ -84,6 +84,25 @@ export const t = {
     notifications: 'Bildirishnomalar',
     address: "Mustaqillik ko'chasi 12",
   },
+  /** Bildirishnomalar paneli. */
+  notifications: {
+    title: 'Bildirishnomalar',
+    unread: '{count} ta yangi',
+    markAllRead: "O'qilgan deb belgilash",
+    time: {
+      min5: '5 daqiqa oldin',
+      hour1: '1 soat oldin',
+      yesterday: 'Kecha',
+    },
+    items: {
+      orderTitle: "Buyurtmangiz yo'lda",
+      orderBody: 'Kuryer Sardor 15 daqiqada yetib keladi.',
+      promoTitle: 'ZF20 kodi sizni kutmoqda',
+      promoBody: 'Birinchi buyurtmaga 20% chegirma. Bugun amal qiladi.',
+      newTitle: "Yangi restoran qo'shildi",
+      newBody: "Burger Lab endi ZarFood24'da. Menyusini ko'ring.",
+    },
+  },
   search: {
     title: 'Qidiruv',
     placeholder: 'Restoran yoki taom qidirish',

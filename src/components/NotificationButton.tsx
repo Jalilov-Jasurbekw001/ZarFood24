@@ -15,34 +15,35 @@ import Animated, {
 import { useTheme } from '../theme/ThemeContext';
 import { RADIUS } from '../theme/tokens';
 import { GlassContainer } from './GlassContainer';
+import { Text } from './Text';
 
 type Props = {
+  count: number;
   onPress?: () => void;
-  /** O'qilmagan bildirishnoma borligini bildiruvchi nuqta. */
-  hasUnread?: boolean;
 };
 
 /**
  * 44px glass doira ichida qo'ng'iroq ikonkasi.
  *
- * Bosilganda qo'ng'iroq chayqaladi. O'qilmagan xabar bo'lsa, yuqori o'ng
- * burchakda gradient nuqta turadi va atrofida yumshoq pulsatsiya halqasi
- * yonib turadi. Nuqta `GlassContainer`dan tashqarida — kesilmaydi.
+ * Bosilganda qo'ng'iroq chayqaladi. O'qilmagan xabarlar soni gradient pill
+ * badge'da ko'rinadi (savat badge'i bilan bir xil uslub) va atrofida yumshoq
+ * pulsatsiya halqasi yonib turadi. Badge `GlassContainer`dan tashqarida —
+ * kesilmaydi.
  */
-export function NotificationButton({ onPress, hasUnread = true }: Props) {
+export function NotificationButton({ count, onPress }: Props) {
   const { t } = useTranslation();
   const { colors } = useTheme();
   const rotate = useSharedValue(0);
   const pulse = useSharedValue(0);
 
   useEffect(() => {
-    if (!hasUnread) return;
+    if (count <= 0) return;
     pulse.value = withRepeat(
       withTiming(1, { duration: 1800, easing: Easing.out(Easing.ease) }),
       -1,
       false,
     );
-  }, [hasUnread, pulse]);
+  }, [count, pulse]);
 
   const bellStyle = useAnimatedStyle(() => ({
     transform: [{ rotate: `${rotate.value}deg` }],
@@ -50,8 +51,10 @@ export function NotificationButton({ onPress, hasUnread = true }: Props) {
 
   const haloStyle = useAnimatedStyle(() => ({
     opacity: 0.5 * (1 - pulse.value),
-    transform: [{ scale: 1 + pulse.value * 1.8 }],
+    transform: [{ scale: 1 + pulse.value * 1.6 }],
   }));
+
+  const badgeText = count > 99 ? '99+' : String(count);
 
   return (
     <View style={styles.root}>
@@ -82,53 +85,88 @@ export function NotificationButton({ onPress, hasUnread = true }: Props) {
           </Animated.View>
         </Pressable>
       </GlassContainer>
-      {hasUnread ? (
-        <View pointerEvents="none" style={styles.dotWrap}>
-          <Animated.View
-            style={[styles.halo, { backgroundColor: colors.brand }, haloStyle]}
-          />
+      {count > 0 ? (
+        <Animated.View
+          pointerEvents="none"
+          style={[styles.halo, { backgroundColor: colors.brand }, haloStyle]}
+        />
+      ) : null}
+      {count > 0 ? (
+        <View
+          pointerEvents="none"
+          style={[
+            styles.badge,
+            { borderColor: colors.cream, shadowColor: colors.brand },
+          ]}
+        >
           <LinearGradient
-            colors={['#FFC266', '#FF7A00', '#E85D00']}
+            colors={['#FFB24D', '#FF7A00', '#E85D00']}
             start={{ x: 0, y: 0 }}
             end={{ x: 1, y: 1 }}
-            style={[styles.dot, { borderColor: colors.cream, shadowColor: colors.brand }]}
-          />
+            style={styles.badgeFill}
+          >
+            <Text
+              maxFontSizeMultiplier={1}
+              className="font-bold"
+              style={[styles.badgeText, badgeText.length > 1 && styles.badgeTextCompact]}
+            >
+              {badgeText}
+            </Text>
+          </LinearGradient>
         </View>
       ) : null}
     </View>
   );
 }
 
-const DOT = 13;
+const BADGE = 21;
 
 const styles = StyleSheet.create({
   root: {
     width: 44,
     height: 44,
   },
-  dotWrap: {
+  halo: {
     position: 'absolute',
-    top: -3,
-    right: -3,
-    width: DOT,
-    height: DOT,
+    top: -4,
+    right: -4,
+    width: BADGE,
+    height: BADGE,
+    borderRadius: RADIUS.pill,
+  },
+  badge: {
+    position: 'absolute',
+    top: -4,
+    right: -4,
+    minWidth: BADGE,
+    height: BADGE,
+    borderRadius: RADIUS.pill,
+    borderWidth: 2,
+    overflow: 'hidden',
+    backgroundColor: '#FF7A00',
+    shadowOpacity: 0.45,
+    shadowRadius: 6,
+    shadowOffset: { width: 0, height: 2 },
+    elevation: 8,
+  },
+  badgeFill: {
+    flex: 1,
+    minWidth: 17,
+    minHeight: 17,
+    paddingHorizontal: 4,
+    flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
   },
-  halo: {
-    position: 'absolute',
-    width: DOT,
-    height: DOT,
-    borderRadius: RADIUS.pill,
+  badgeText: {
+    color: '#FFFFFF',
+    fontSize: 11,
+    lineHeight: 14,
+    fontWeight: '700',
+    letterSpacing: -0.2,
+    textAlign: 'center',
   },
-  dot: {
-    width: DOT,
-    height: DOT,
-    borderRadius: RADIUS.pill,
-    borderWidth: 2,
-    shadowOpacity: 0.45,
-    shadowRadius: 5,
-    shadowOffset: { width: 0, height: 2 },
-    elevation: 7,
+  badgeTextCompact: {
+    fontSize: 10,
   },
 });

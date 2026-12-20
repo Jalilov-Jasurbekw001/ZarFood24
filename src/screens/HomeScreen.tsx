@@ -13,15 +13,18 @@ import { CartDrawer } from '../components/CartDrawer';
 import { EmptyState } from '../components/EmptyState';
 import { GlassContainer } from '../components/GlassContainer';
 import { NotificationButton } from '../components/NotificationButton';
+import { NotificationsSheet } from '../components/NotificationsSheet';
 import { PopularRestaurantCard } from '../components/PopularRestaurantCard';
 import { PressableScale } from '../components/PressableScale';
 import { RemoteImage } from '../components/RemoteImage';
 import { RestaurantCard } from '../components/RestaurantCard';
 import { Skeleton } from '../components/Skeleton';
 import { light } from '../lib/haptics';
+import { NOTIFICATIONS } from '../mock/notifications';
 import { DISHES, RESTAURANTS, type Restaurant } from '../mock/restaurants';
 import type { RootStackParamList, TabParamList } from '../navigation/types';
 import { selectCount, useCartStore } from '../store/cart';
+import { useNotificationsStore } from '../store/notifications';
 import { useTheme } from '../theme/ThemeContext';
 import { RADIUS } from '../theme/tokens';
 import { getTopRestaurants } from '../utils/restaurants';
@@ -54,7 +57,12 @@ export function HomeScreen() {
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [drawerOpen, setDrawerOpen] = useState(false);
+  const [notificationsOpen, setNotificationsOpen] = useState(false);
   const cartCount = useCartStore(selectCount);
+  const readNotificationIds = useNotificationsStore((state) => state.readIds);
+  const unreadCount = NOTIFICATIONS.filter(
+    (item) => !readNotificationIds.includes(item.id),
+  ).length;
   const [restaurants, setRestaurants] = useState<Restaurant[]>([]);
 
   useEffect(() => {
@@ -151,7 +159,13 @@ export function HomeScreen() {
             </View>
 
             <View className="flex-row items-center">
-              <NotificationButton onPress={() => light()} />
+              <NotificationButton
+                count={unreadCount}
+                onPress={() => {
+                  light();
+                  setNotificationsOpen(true);
+                }}
+              />
               <View className="ml-[8px]">
                 <CartButton
                   count={cartCount}
@@ -324,6 +338,10 @@ export function HomeScreen() {
         )}
       </ScrollView>
       <CartDrawer open={drawerOpen} onClose={() => setDrawerOpen(false)} />
+      <NotificationsSheet
+        open={notificationsOpen}
+        onClose={() => setNotificationsOpen(false)}
+      />
     </SafeAreaView>
   );
 }

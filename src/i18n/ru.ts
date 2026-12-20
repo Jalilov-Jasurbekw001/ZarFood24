@@ -79,6 +79,25 @@ export const ru: typeof uz = {
     notifications: 'Уведомления',
     address: 'ул. Мустакиллик, 12',
   },
+  /** Панель уведомлений. */
+  notifications: {
+    title: 'Уведомления',
+    unread: '{count} новых',
+    markAllRead: 'Отметить прочитанными',
+    time: {
+      min5: '5 минут назад',
+      hour1: '1 час назад',
+      yesterday: 'Вчера',
+    },
+    items: {
+      orderTitle: 'Ваш заказ в пути',
+      orderBody: 'Курьер Сардор приедет через 15 минут.',
+      promoTitle: 'Промокод ZF20 ждёт вас',
+      promoBody: 'Скидка 20% на первый заказ. Действует сегодня.',
+      newTitle: 'Новый ресторан',
+      newBody: 'Burger Lab теперь на ZarFood24. Посмотрите меню.',
+    },
+  },
   search: {
     title: 'Поиск',
     placeholder: 'Поиск ресторана или блюда',
