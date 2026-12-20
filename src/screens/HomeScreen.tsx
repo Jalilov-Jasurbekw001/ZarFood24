@@ -34,19 +34,13 @@ type HomeNavigationProp = CompositeNavigationProp<
   NativeStackNavigationProp<RootStackParamList>
 >;
 
-/** Yuklanish holati: hero karta + ikkita ixcham karta skeleti. */
+/** Yuklanish holati: hero karta + ikkita qator karta skeleti. */
 function PopularSkeleton() {
   return (
     <View className="mt-[16px] gap-[12px] px-[16px]">
       <Skeleton width="100%" height={190} radius={RADIUS.lg} />
-      <View className="flex-row gap-[12px]">
-        <View className="flex-1">
-          <Skeleton width="100%" height={170} radius={RADIUS.lg} />
-        </View>
-        <View className="flex-1">
-          <Skeleton width="100%" height={170} radius={RADIUS.lg} />
-        </View>
-      </View>
+      <Skeleton width="100%" height={122} radius={RADIUS.lg} />
+      <Skeleton width="100%" height={122} radius={RADIUS.lg} />
     </View>
   );
 }
@@ -273,8 +267,14 @@ export function HomeScreen() {
                 accessibilityRole="button"
                 accessibilityLabel={t('home.all')}
                 hitSlop={6}
-                className="h-[40px] flex-row items-center rounded-pill px-[14px]"
-                style={{ backgroundColor: colors.brandSoft }}
+                style={{
+                  backgroundColor: colors.brandSoft,
+                  height: 40,
+                  borderRadius: RADIUS.pill,
+                  flexDirection: 'row',
+                  alignItems: 'center',
+                  paddingHorizontal: 14,
+                }}
               >
                 <Text className="font-semibold text-[13px]" style={{ color: colors.brandInk }}>
                   {t('home.all')}
@@ -294,18 +294,14 @@ export function HomeScreen() {
                     onPress={() => openRestaurant(popular[0].id)}
                   />
                 ) : null}
-                {popular.length > 1 ? (
-                  <View className="flex-row gap-[12px]">
-                    {popular.slice(1).map((item, index) => (
-                      <PopularRestaurantCard
-                        key={item.id}
-                        restaurant={item}
-                        rank={index + 2}
-                        onPress={() => openRestaurant(item.id)}
-                      />
-                    ))}
-                  </View>
-                ) : null}
+                {popular.slice(1).map((item, index) => (
+                  <PopularRestaurantCard
+                    key={item.id}
+                    restaurant={item}
+                    rank={index + 2}
+                    onPress={() => openRestaurant(item.id)}
+                  />
+                ))}
               </View>
             )}
 
