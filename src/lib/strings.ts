@@ -66,10 +66,9 @@ export const t = {
   },
   home: {
     popular: 'Mashhur restoranlar',
-    popularSubtitle: "Eng yuqori baho · eng ko'p sharhlar",
+    popularSubtitle: 'Mijozlarning sevimli tanlovi',
     popularBadge: 'Mashhur',
     mostPopular: 'Eng mashhur',
-    reviewsCount: '{count} sharh',
     all: 'Barchasi',
     allCategories: 'Barchasi',
     restaurantsCount: '{count} ta restoran',
@@ -126,6 +125,26 @@ export const t = {
     minOrderDotted: 'Min. {price}',
     freeDelivery: 'bepul',
     cartBar: 'Savat · {count} ta',
+  },
+  /** Restoran ish vaqti (ochiq/yopiq holati, hafta jadvali). */
+  hours: {
+    title: 'Ish vaqti',
+    weekToggle: 'Hafta jadvali',
+    open: 'Ochiq',
+    closed: 'Yopiq',
+    allDay: 'Kuniga 24 soat',
+    allDayShort: '24 soat',
+    closedToday: 'Bugun dam olish kuni',
+    closesAt: '{time} gacha ochiq',
+    opensToday: '{time} da ochiladi',
+    opensTomorrow: 'Ertaga {time} da ochiladi',
+    opensTomorrowShort: 'Ertaga {time}',
+    opensDay: '{day} kuni {time} da ochiladi',
+    opensDayShort: '{day} {time}',
+    dayOff: 'Dam olish',
+    /** Hafta kunlari: 0 — yakshanba (Date#getDay). */
+    daysShort: ['Yak', 'Dush', 'Sesh', 'Chor', 'Pay', 'Jum', 'Shan'],
+    daysFull: ['Yakshanba', 'Dushanba', 'Seshanba', 'Chorshanba', 'Payshanba', 'Juma', 'Shanba'],
   },
   dish: {
     addons: "Qo'shimchalar",

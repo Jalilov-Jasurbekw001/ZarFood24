@@ -9,6 +9,8 @@ import { useLocaleStore } from '../store/locale';
 import { useTheme } from '../theme/ThemeContext';
 import { RADIUS } from '../theme/tokens';
 import { GlassCard } from './GlassContainer';
+import { OpenBadge, useOpenState } from './OpenBadge';
+import { openHoursLabel } from './OpeningHours';
 import { PressableScale } from './PressableScale';
 import { RemoteImage } from './RemoteImage';
 
@@ -22,11 +24,13 @@ export function RestaurantCard({ restaurant, onPress, variant = 'grid' }: Props)
   const { t } = useTranslation();
   const { colors } = useTheme();
   const locale = useLocaleStore((state) => state.locale);
+  const open = useOpenState(restaurant.schedule);
   const eta = formatEta(restaurant.etaMin, restaurant.etaMax, locale);
   const delivery =
     restaurant.deliveryFee === 0
       ? t('restaurant.freeDelivery')
       : formatNumber(restaurant.deliveryFee);
+  const hoursColor = open.open ? colors.muted : colors.brandInk;
 
   if (variant === 'row') {
     return (
@@ -59,12 +63,20 @@ export function RestaurantCard({ restaurant, onPress, variant = 'grid' }: Props)
                 >
                   {restaurant.cuisine}
                 </Text>
-                <Ionicons name="star" size={11} color={colors.ink} />
-                <Text className="ml-[4px] font-medium text-[12px] text-ink">
-                  {restaurant.rating.toFixed(1)}
+                <OpenBadge open={open.open} size="sm" />
+              </View>
+              <View className="mt-[4px] flex-row items-center">
+                <Ionicons name="time-outline" size={11} color={colors.muted} />
+                <Text
+                  numberOfLines={1}
+                  ellipsizeMode="tail"
+                  className="ml-[4px] flex-1 text-[12px]"
+                  style={{ color: hoursColor }}
+                >
+                  {openHoursLabel(open)}
                 </Text>
               </View>
-              <View className="mt-[6px] flex-row flex-wrap items-center">
+              <View className="mt-[3px] flex-row flex-wrap items-center">
                 <Text numberOfLines={1} className="text-[12px] text-muted">
                   {eta}
                 </Text>
@@ -111,20 +123,23 @@ export function RestaurantCard({ restaurant, onPress, variant = 'grid' }: Props)
             >
               {restaurant.cuisine}
             </Text>
-            <View className="flex-row items-center">
-              <Ionicons name="star" size={11} color={colors.ink} />
-              <Text className="ml-[4px] font-medium text-[13px] text-ink">
-                {restaurant.rating.toFixed(1)}
-              </Text>
-              <Text className="ml-[4px] text-[12px] text-muted">
-                {`(${formatNumber(restaurant.reviews)})`}
-              </Text>
-            </View>
+            <OpenBadge open={open.open} size="sm" />
+          </View>
+          <View className="mt-[6px] flex-row items-center">
+            <Ionicons name="time-outline" size={12} color={colors.muted} />
+            <Text
+              numberOfLines={1}
+              ellipsizeMode="tail"
+              className="ml-[4px] flex-1 text-[12px]"
+              style={{ color: hoursColor }}
+            >
+              {openHoursLabel(open)}
+            </Text>
           </View>
           <Text
             numberOfLines={2}
             ellipsizeMode="tail"
-            className="mt-[8px] text-[13px] text-muted"
+            className="mt-[6px] text-[13px] text-muted"
           >
             {`${eta} · ${t('restaurant.deliveryLabel', { price: delivery })}`}
           </Text>

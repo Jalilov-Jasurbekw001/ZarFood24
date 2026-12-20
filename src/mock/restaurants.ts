@@ -1,3 +1,5 @@
+import type { Schedule, Weekday } from '../utils/hours';
+
 export type Restaurant = {
   id: string;
   name: string;
@@ -5,8 +7,8 @@ export type Restaurant = {
   /** Kategoriya filtri shu ro'yxatdan ishlaydi (bitta restoran bir nechta bo'lishi mumkin). */
   categories: Category[];
   image: string;
-  rating: number;
-  reviews: number;
+  /** Haftalik ish vaqti; dam olish kuni — `null`. */
+  schedule: Schedule;
   etaMin: number;
   etaMax: number;
   deliveryFee: number;
@@ -33,79 +35,26 @@ export type Category = 'milliy' | 'fastfood' | 'shirinlik' | 'ichimlik';
 const img = (id: string) =>
   `https://images.unsplash.com/${id}?auto=format&fit=crop&w=800&q=70`;
 
+const ALL_DAYS: Weekday[] = [0, 1, 2, 3, 4, 5, 6];
+
+/** Haftaning barcha kunlariga bir xil vaqt; `closedDays` — dam olish kunlari. */
+function week(open: string, close: string, closedDays: Weekday[] = []): Schedule {
+  const schedule = {} as Schedule;
+  for (const day of ALL_DAYS) {
+    schedule[day] = closedDays.includes(day) ? null : { open, close };
+  }
+  return schedule;
+}
+
+/** Ro'yxat tartibi — mashhurlik tartibi (Home'dagi «Mashhur restoranlar» shundan oladi). */
 export const RESTAURANTS: Restaurant[] = [
-  {
-    id: 'r1',
-    name: 'Zarafshon Osh Markazi',
-    cuisine: "O'zbek taomlari",
-    categories: ['milliy'],
-    image: img('photo-1512058564366-18510be2db19'),
-    rating: 4.8,
-    reviews: 2140,
-    etaMin: 25,
-    etaMax: 35,
-    deliveryFee: 8000,
-    minOrder: 30000,
-    verified: true,
-    distanceKm: 1.2,
-    tags: ['fast', 'free'],
-  },
-  {
-    id: 'r2',
-    name: 'Milliy Taomlar',
-    cuisine: 'Milliy taomlar',
-    categories: ['milliy'],
-    image: img('photo-1546069901-ba9599a7e63c'),
-    rating: 4.6,
-    reviews: 980,
-    etaMin: 30,
-    etaMax: 40,
-    deliveryFee: 12000,
-    minOrder: 40000,
-    verified: false,
-    distanceKm: 2.4,
-    tags: ['discount'],
-  },
-  {
-    id: 'r3',
-    name: 'Burger Lab',
-    cuisine: 'Fast food',
-    categories: ['fastfood'],
-    image: img('photo-1568901346375-23c9450c58cd'),
-    rating: 4.7,
-    reviews: 1620,
-    etaMin: 20,
-    etaMax: 30,
-    deliveryFee: 0,
-    minOrder: 25000,
-    verified: true,
-    distanceKm: 0.8,
-    tags: ['free', 'fast'],
-  },
-  {
-    id: 'r4',
-    name: 'Lazzat Kafe',
-    cuisine: "O'zbek taomlari",
-    categories: ['milliy'],
-    image: img('photo-1504674900247-0877df9cc836'),
-    rating: 4.5,
-    reviews: 640,
-    etaMin: 35,
-    etaMax: 45,
-    deliveryFee: 10000,
-    minOrder: 35000,
-    verified: false,
-    distanceKm: 3.6,
-    tags: ['discount'],
-  },
   {
     id: 'r5',
     name: 'Shirin Dükon',
     cuisine: 'Shirinliklar',
     categories: ['shirinlik'],
     image: img('photo-1578985545062-69928b1d9587'),
-    rating: 4.9,
-    reviews: 1250,
+    schedule: week('09:00', '22:00'),
     etaMin: 20,
     etaMax: 30,
     deliveryFee: 6000,
@@ -115,13 +64,75 @@ export const RESTAURANTS: Restaurant[] = [
     tags: ['fast', 'discount'],
   },
   {
+    id: 'r1',
+    name: 'Zarafshon Osh Markazi',
+    cuisine: "O'zbek taomlari",
+    categories: ['milliy'],
+    image: img('photo-1512058564366-18510be2db19'),
+    schedule: week('08:00', '22:00'),
+    etaMin: 25,
+    etaMax: 35,
+    deliveryFee: 8000,
+    minOrder: 30000,
+    verified: true,
+    distanceKm: 1.2,
+    tags: ['fast', 'free'],
+  },
+  {
+    id: 'r3',
+    name: 'Burger Lab',
+    cuisine: 'Fast food',
+    categories: ['fastfood'],
+    image: img('photo-1568901346375-23c9450c58cd'),
+    schedule: week('11:00', '23:00'),
+    etaMin: 20,
+    etaMax: 30,
+    deliveryFee: 0,
+    minOrder: 25000,
+    verified: true,
+    distanceKm: 0.8,
+    tags: ['free', 'fast'],
+  },
+  {
+    id: 'r2',
+    name: 'Milliy Taomlar',
+    cuisine: 'Milliy taomlar',
+    categories: ['milliy'],
+    image: img('photo-1546069901-ba9599a7e63c'),
+    // Dushanba — dam olish kuni.
+    schedule: week('10:00', '21:00', [1]),
+    etaMin: 30,
+    etaMax: 40,
+    deliveryFee: 12000,
+    minOrder: 40000,
+    verified: false,
+    distanceKm: 2.4,
+    tags: ['discount'],
+  },
+  {
+    id: 'r4',
+    name: 'Lazzat Kafe',
+    cuisine: "O'zbek taomlari",
+    categories: ['milliy'],
+    image: img('photo-1504674900247-0877df9cc836'),
+    // Yakshanba — dam olish kuni.
+    schedule: week('09:00', '20:00', [0]),
+    etaMin: 35,
+    etaMax: 45,
+    deliveryFee: 10000,
+    minOrder: 35000,
+    verified: false,
+    distanceKm: 3.6,
+    tags: ['discount'],
+  },
+  {
     id: 'r6',
     name: 'Choyxona 24',
     cuisine: 'Milliy taomlar',
     categories: ['milliy', 'ichimlik'],
     image: img('photo-1576092768241-dec231879fc3'),
-    rating: 4.3,
-    reviews: 120,
+    // Kecha-kunduz ochiq.
+    schedule: week('00:00', '24:00'),
     etaMin: 30,
     etaMax: 45,
     deliveryFee: 9000,

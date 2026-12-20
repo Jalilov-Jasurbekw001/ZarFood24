@@ -1,14 +1,17 @@
 import { Ionicons } from '@expo/vector-icons';
 import { LinearGradient } from 'expo-linear-gradient';
+import type { ComponentProps } from 'react';
 import { useTranslation } from 'react-i18next';
 import { StyleSheet, View } from 'react-native';
 import { Text } from './Text';
 
-import { formatEta, formatNumber, formatSum } from '../lib/format';
+import { formatEta, formatSum } from '../lib/format';
 import type { Restaurant } from '../mock/restaurants';
-import { useLocaleStore } from '../store/locale';
 import { useTheme } from '../theme/ThemeContext';
+import { useLocaleStore } from '../store/locale';
 import { RADIUS } from '../theme/tokens';
+import { OpenBadge, useOpenState } from './OpenBadge';
+import { openHoursLabel } from './OpeningHours';
 import { PressableScale } from './PressableScale';
 import { RemoteImage } from './RemoteImage';
 
@@ -17,14 +20,17 @@ import { RemoteImage } from './RemoteImage';
  *
  * rank=1 — katta hero karta (rasm ustida gradient + oq matn, "Eng mashhur"
  * lentasi, oltin medalyon). rank=2/3 — ixcham ustun kartalar (kumush/bronza
- * medalyon, rasm, baho + sharhlar soni). Oltin/kumush/bronza ranglari ikkala
- * temada ham rasm ustida o'qiladi, shuning uchun token emas — konstantalar.
+ * medalyon, rasm, ochiq/yopiq holati va ish vaqti). Oltin/kumush/bronza
+ * ranglari ikkala temada ham rasm ustida o'qiladi, shuning uchun token emas —
+ * konstantalar.
  */
 type Props = {
   restaurant: Restaurant;
   rank: number;
   onPress?: () => void;
 };
+
+type IconName = ComponentProps<typeof Ionicons>['name'];
 
 const MEDALS = [
   { backgroundColor: '#FFB020', color: '#3A2400' },
@@ -59,22 +65,7 @@ function RankMedallion({ rank, size = 36 }: { rank: number; size?: number }) {
   );
 }
 
-function RatingPill({ restaurant }: { restaurant: Restaurant }) {
-  const { t } = useTranslation();
-  return (
-    <View style={styles.darkPill}>
-      <Ionicons name="star" size={12} color="#FFB020" />
-      <Text className="ml-[4px] font-semibold text-[12px]" style={{ color: '#FFFFFF' }}>
-        {restaurant.rating.toFixed(1)}
-      </Text>
-      <Text className="ml-[4px] text-[12px]" style={{ color: 'rgba(255,255,255,0.75)' }}>
-        {t('home.reviewsCount', { count: formatNumber(restaurant.reviews) })}
-      </Text>
-    </View>
-  );
-}
-
-function MetaPill({ icon, label }: { icon: 'time-outline' | 'bicycle-outline'; label: string }) {
+function MetaPill({ icon, label }: { icon: IconName; label: string }) {
   return (
     <View style={styles.darkPill}>
       <Ionicons name={icon} size={12} color="#FFFFFF" />
@@ -89,6 +80,7 @@ function FeaturedCard({ restaurant, rank, onPress }: Props) {
   const { t } = useTranslation();
   const { glass } = useTheme();
   const locale = useLocaleStore((state) => state.locale);
+  const open = useOpenState(restaurant.schedule);
   const eta = formatEta(restaurant.etaMin, restaurant.etaMax, locale);
   const delivery =
     restaurant.deliveryFee === 0
@@ -139,13 +131,24 @@ function FeaturedCard({ restaurant, rank, onPress }: Props) {
               {restaurant.cuisine}
             </Text>
             <View className="mt-[10px] flex-row flex-wrap items-center" style={{ gap: 6 }}>
-              <RatingPill restaurant={restaurant} />
-              <MetaPill icon="time-outline" label={eta} />
+              <OpenBadge open={open.open} tone="onPhoto" />
+              <MetaPill icon="time-outline" label={openHoursLabel(open)} />
+              <MetaPill icon="timer-outline" label={eta} />
               <MetaPill icon="bicycle-outline" label={delivery} />
             </View>
           </View>
         </View>
-        <View style={[StyleSheet.absoluteFill, { borderRadius: RADIUS.lg, borderWidth: 1, borderColor: 'rgba(255,255,255,0.25)', pointerEvents: 'none' }]} />
+        <View
+          style={[
+            StyleSheet.absoluteFill,
+            {
+              borderRadius: RADIUS.lg,
+              borderWidth: 1,
+              borderColor: 'rgba(255,255,255,0.25)',
+              pointerEvents: 'none',
+            },
+          ]}
+        />
       </View>
     </PressableScale>
   );
@@ -155,6 +158,7 @@ function CompactCard({ restaurant, rank, onPress }: Props) {
   const { t } = useTranslation();
   const { colors, glass } = useTheme();
   const locale = useLocaleStore((state) => state.locale);
+  const open = useOpenState(restaurant.schedule);
   const eta = formatEta(restaurant.etaMin, restaurant.etaMax, locale);
   const isFree = restaurant.deliveryFee === 0;
   const delivery = isFree
@@ -195,13 +199,17 @@ function CompactCard({ restaurant, rank, onPress }: Props) {
               {restaurant.cuisine}
             </Text>
             <View className="mt-[8px] flex-row items-center">
-              <Ionicons name="flame" size={12} color={colors.brand} />
-              <Ionicons name="star" size={12} color={colors.brand} style={{ marginLeft: 6 }} />
-              <Text className="ml-[3px] font-semibold text-[12px] text-ink">
-                {restaurant.rating.toFixed(1)}
-              </Text>
-              <Text className="ml-[4px] text-[11px] text-muted">
-                {`(${formatNumber(restaurant.reviews)})`}
+              <OpenBadge open={open.open} size="sm" />
+            </View>
+            <View className="mt-[5px] flex-row items-center">
+              <Ionicons name="time-outline" size={11} color={colors.muted} />
+              <Text
+                numberOfLines={1}
+                ellipsizeMode="tail"
+                className="ml-[4px] flex-1 text-[11px]"
+                style={{ color: open.open ? colors.muted : colors.brandInk }}
+              >
+                {openHoursLabel(open, true)}
               </Text>
             </View>
             <Text numberOfLines={1} className="mt-[6px] text-[11px] text-muted">

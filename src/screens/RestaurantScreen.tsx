@@ -12,6 +12,8 @@ import { CartDrawer } from '../components/CartDrawer';
 import { DishSheet } from '../components/DishSheet';
 import { EmptyState } from '../components/EmptyState';
 import { GlassCard, GlassContainer } from '../components/GlassContainer';
+import { OpenBadge } from '../components/OpenBadge';
+import { OpeningHours } from '../components/OpeningHours';
 import { QtyStepper } from '../components/QtyStepper';
 import { RemoteImage } from '../components/RemoteImage';
 import { Skeleton } from '../components/Skeleton';
@@ -19,6 +21,7 @@ import { alert } from '../lib/alert';
 import { formatEta, formatNumber, formatSum } from '../lib/format';
 import { light } from '../lib/haptics';
 import { useMockLoading } from '../lib/useMockLoading';
+import { useNow } from '../lib/useNow';
 import { RESTAURANTS } from '../mock/restaurants';
 import type { Category, Dish } from '../mock/restaurants';
 import type { RootStackParamList } from '../navigation/types';
@@ -26,6 +29,7 @@ import { findLine, selectCount, selectTotal, useCartStore } from '../store/cart'
 import { useLocaleStore } from '../store/locale';
 import { useTheme } from '../theme/ThemeContext';
 import { RADIUS } from '../theme/tokens';
+import { getOpenState } from '../utils/hours';
 import { dishUnitPrice, dishesOfRestaurant, groupDishes } from '../utils/menu';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'Restaurant'>;
@@ -81,6 +85,8 @@ export function RestaurantScreen({ route, navigation }: Props) {
 
   const restaurant = RESTAURANTS.find((item) => item.id === restaurantId);
   const groups = groupDishes(dishesOfRestaurant(restaurantId));
+  const now = useNow(60000);
+  const openState = restaurant ? getOpenState(restaurant.schedule, new Date(now)) : null;
 
   const [sheetDish, setSheetDish] = useState<Dish | null>(null);
   const [drawerOpen, setDrawerOpen] = useState(false);
@@ -308,13 +314,7 @@ export function RestaurantScreen({ route, navigation }: Props) {
                 >
                   {restaurant.cuisine}
                 </Text>
-                <Ionicons name="star" size={12} color={colors.ink} />
-                <Text className="ml-[4px] font-medium text-[13px] text-ink">
-                  {restaurant.rating.toFixed(1)}
-                </Text>
-                <Text className="ml-[4px] text-[13px] text-muted">
-                  {`(${formatNumber(restaurant.reviews)})`}
-                </Text>
+                {openState ? <OpenBadge open={openState.open} size="sm" /> : null}
               </View>
 
               <Text numberOfLines={2} ellipsizeMode="tail" className="mt-[8px] text-[13px] leading-[18px] text-muted">
@@ -322,6 +322,10 @@ export function RestaurantScreen({ route, navigation }: Props) {
                   <Text key={part}>{`${index > 0 ? ' · ' : ''}${part}`}</Text>
                 ))}
               </Text>
+
+              {openState ? (
+                <OpeningHours schedule={restaurant.schedule} state={openState} />
+              ) : null}
             </GlassCard>
 
             {groups.length > 0 ? (

@@ -30,11 +30,9 @@ export function filterByCategory(
   return restaurants.filter((restaurant) => isInCategory(restaurant, category));
 }
 
-/** Mashhurlik tartibi: reyting, keyin sharhlar soni. */
+/** Mashhurlik tartibi: mock ro'yxati allaqachon shu tartibda berilgan. */
 export function sortByPopularity(restaurants: Restaurant[]): Restaurant[] {
-  return [...restaurants].sort(
-    (a, b) => b.rating - a.rating || b.reviews - a.reviews || a.name.localeCompare(b.name),
-  );
+  return [...restaurants];
 }
 
 /** Bosh sahifadagi «Mashhur restoranlar» bloki uchun eng mashhur `count` ta restoran. */
