@@ -1,4 +1,4 @@
-import { Ionicons } from '@expo/vector-icons';
+import { Ionicons, MaterialCommunityIcons } from '@expo/vector-icons';
 import { LinearGradient } from 'expo-linear-gradient';
 import type { ComponentProps } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -37,70 +37,109 @@ const MEDALS = [
     colors: ['#FFE79A', '#FFB020', '#E58B00'] as const,
     color: '#3A2400',
     glow: '#FFB020',
+    crown: '#FFD666',
   },
   {
     colors: ['#FFFFFF', '#D5DEEA', '#93A1B5'] as const,
     color: '#243247',
     glow: '#C9D3E0',
+    crown: '#EAF1FA',
   },
   {
     colors: ['#FFD2A8', '#E59A5F', '#B96A34'] as const,
     color: '#3A1F0E',
     glow: '#E59A5F',
+    crown: '#FFD0A8',
   },
 ];
 
 const ON_PHOTO_GREEN = '#86EFAC';
 
+/**
+ * Premial reyting medalyoni: metall gradient, ikki qatlamli halqa va
+ * yuqori chetida toj nishoni (restoran "TOP" darajada ekanini bildiradi).
+ */
 function RankMedallion({ rank, size = 36 }: { rank: number; size?: number }) {
   const medal = MEDALS[Math.min(rank, MEDALS.length) - 1] ?? MEDALS[0];
   const radius = size / 2;
+  const crownSize = Math.max(13, Math.round(size * 0.45));
   return (
-    <View
-      style={[
-        styles.medallion,
-        {
-          width: size,
-          height: size,
-          borderRadius: radius,
-          shadowColor: medal.glow,
-        },
-      ]}
-    >
-      <LinearGradient
-        colors={medal.colors}
-        locations={[0, 0.55, 1]}
-        start={{ x: 0.1, y: 0 }}
-        end={{ x: 0.9, y: 1 }}
-        style={[StyleSheet.absoluteFill, { borderRadius: radius }]}
-      />
-      {/* Yaltiroq qatlam — medalyonga metall effekt beradi. */}
-      <LinearGradient
-        pointerEvents="none"
-        colors={['rgba(255,255,255,0.65)', 'rgba(255,255,255,0)']}
-        style={{
-          position: 'absolute',
-          left: 3,
-          right: 3,
-          top: 3,
-          height: size * 0.42,
-          borderRadius: radius,
-        }}
-      />
-      <Text
-        className="font-bold"
-        maxFontSizeMultiplier={1}
-        style={{
-          color: medal.color,
-          fontSize: size * 0.46,
-          lineHeight: size * 0.54,
-          textShadowColor: 'rgba(255,255,255,0.35)',
-          textShadowOffset: { width: 0, height: 1 },
-          textShadowRadius: 1,
-        }}
+    <View style={{ width: size, height: size }}>
+      <View
+        style={[
+          styles.medallion,
+          {
+            width: size,
+            height: size,
+            borderRadius: radius,
+            shadowColor: medal.glow,
+          },
+        ]}
       >
-        {rank}
-      </Text>
+        <LinearGradient
+          colors={medal.colors}
+          locations={[0, 0.55, 1]}
+          start={{ x: 0.1, y: 0 }}
+          end={{ x: 0.9, y: 1 }}
+          style={[StyleSheet.absoluteFill, { borderRadius: radius }]}
+        />
+        {/* Yaltiroq qatlam — medalyonga metall effekt beradi. */}
+        <LinearGradient
+          pointerEvents="none"
+          colors={['rgba(255,255,255,0.65)', 'rgba(255,255,255,0)']}
+          style={{
+            position: 'absolute',
+            left: 3,
+            right: 3,
+            top: 3,
+            height: size * 0.42,
+            borderRadius: radius,
+          }}
+        />
+        <View
+          pointerEvents="none"
+          style={[
+            StyleSheet.absoluteFill,
+            {
+              margin: 2.5,
+              borderRadius: radius,
+              borderWidth: 1,
+              borderColor: 'rgba(255,255,255,0.5)',
+            },
+          ]}
+        />
+        <Text
+          className="font-bold"
+          maxFontSizeMultiplier={1}
+          style={{
+            color: medal.color,
+            fontSize: size * 0.46,
+            lineHeight: size * 0.54,
+            textShadowColor: 'rgba(255,255,255,0.35)',
+            textShadowOffset: { width: 0, height: 1 },
+            textShadowRadius: 1,
+          }}
+        >
+          {rank}
+        </Text>
+      </View>
+      {/* Toj nishoni — medalyonning yuqori chetida. */}
+      <View
+        pointerEvents="none"
+        style={[
+          styles.crownBadge,
+          {
+            width: crownSize + 6,
+            height: crownSize + 3,
+            borderRadius: (crownSize + 3) / 2,
+            left: (size - crownSize - 6) / 2,
+            top: -(crownSize + 3) * 0.5,
+            shadowColor: medal.glow,
+          },
+        ]}
+      >
+        <MaterialCommunityIcons name="crown" size={crownSize} color={medal.crown} />
+      </View>
     </View>
   );
 }
@@ -332,6 +371,18 @@ const styles = StyleSheet.create({
     shadowRadius: 8,
     shadowOffset: { width: 0, height: 4 },
     elevation: 7,
+  },
+  crownBadge: {
+    position: 'absolute',
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: '#1F1608',
+    borderWidth: 1,
+    borderColor: 'rgba(255,255,255,0.9)',
+    shadowOpacity: 0.4,
+    shadowRadius: 4,
+    shadowOffset: { width: 0, height: 2 },
+    elevation: 8,
   },
   hero: {
     height: 190,
