@@ -23,7 +23,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { formatSum } from '../lib/format';
 import type { Dish } from '../mock/restaurants';
 import { useLocaleStore } from '../store/locale';
-import { useTheme } from '../theme/ThemeContext';
+import { themeVars, useTheme } from '../theme/ThemeContext';
 import { RADIUS } from '../theme/tokens';
 import { Button } from './Button';
 import { GlassCard, GlassContainer, ModalScope } from './GlassContainer';
@@ -197,7 +197,7 @@ export function DishSheet({ dish, onClose, onAdd }: Props) {
       onRequestClose={onClose}
     >
       <ModalScope>
-        <View className="flex-1 justify-end">
+        <View className="flex-1 justify-end" style={themeVars(colors)}>
         <Animated.View
           pointerEvents="none"
           style={[StyleSheet.absoluteFill, backdropStyle, { backgroundColor: glass.scrim }]}

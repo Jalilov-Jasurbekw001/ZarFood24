@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { Modal, Pressable, StyleSheet, View } from 'react-native';
 
 import { subscribeAlert, type AlertButton, type AlertRequest } from '../lib/alert';
-import { useTheme } from '../theme/ThemeContext';
+import { themeVars, useTheme } from '../theme/ThemeContext';
 import { RADIUS } from '../theme/tokens';
 import { Text } from './Text';
 
@@ -35,7 +35,7 @@ export function WebAlertHost() {
 
   return (
     <Modal visible transparent animationType="fade" onRequestClose={dismiss}>
-      <View style={[styles.overlay, { backgroundColor: colors.scrim }]}>
+      <View style={[styles.overlay, { backgroundColor: colors.scrim }, themeVars(colors)]}>
         <Pressable
           style={StyleSheet.absoluteFill}
           onPress={dismiss}

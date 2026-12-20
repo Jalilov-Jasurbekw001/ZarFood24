@@ -31,7 +31,7 @@ import { formatPhoneInput, phoneDigitCount, useCheckoutStore } from '../store/ch
 import { useLocaleStore } from '../store/locale';
 import { useOrdersStore } from '../store/orders';
 import { useProfileStore } from '../store/profile';
-import { useTheme } from '../theme/ThemeContext';
+import { themeVars, useTheme } from '../theme/ThemeContext';
 import { RADIUS } from '../theme/tokens';
 
 type ProfileNav = CompositeNavigationProp<
@@ -69,7 +69,7 @@ function SheetModal({
         {/* Klaviatura ochilganda panel yuqoriga suriladi — input va tugma yopilmaydi. */}
         <KeyboardAvoidingView
           behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
-          style={{ flex: 1, justifyContent: 'flex-end' }}
+          style={[{ flex: 1, justifyContent: 'flex-end' }, themeVars(colors)]}
         >
         <Pressable
           style={[StyleSheet.absoluteFill, { backgroundColor: colors.scrim }]}

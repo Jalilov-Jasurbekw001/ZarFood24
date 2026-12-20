@@ -42,6 +42,9 @@ export function QtyStepper({
   };
   const minusDisabled = value <= min;
   const plusDisabled = value >= max;
+  // Kichik o'lchamda (masalan savat qatorida) ikonka va raqam ham ixchamroq.
+  const small = size < 36;
+  const iconSize = small ? 16 : 18;
 
   return (
     <View className="flex-row items-center">
@@ -68,9 +71,12 @@ export function QtyStepper({
               },
             ]}
           >
-            <Ionicons name="remove" size={18} color={colors.ink} />
+            <Ionicons name="remove" size={iconSize} color={colors.ink} />
           </Pressable>
-          <Text className="min-w-[24px] text-center font-semibold text-[15px] text-ink">
+          <Text
+            className="min-w-[24px] text-center font-semibold text-[15px] text-ink"
+            style={small ? { fontSize: 14 } : undefined}
+          >
             {value}
           </Text>
         </>
@@ -97,7 +103,7 @@ export function QtyStepper({
           },
         ]}
       >
-        <Ionicons name="add" size={18} color={colors.onBrand} />
+        <Ionicons name="add" size={iconSize} color={colors.onBrand} />
       </Pressable>
     </View>
   );

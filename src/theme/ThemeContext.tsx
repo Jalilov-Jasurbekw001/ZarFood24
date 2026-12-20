@@ -53,6 +53,15 @@ function toVars(tokens: ColorTokens): Record<string, string> {
   };
 }
 
+/**
+ * Theme CSS o'zgaruvchilari (--color-ink va h.k.) — NativeWind ranglari uchun.
+ * React Native `Modal` web'da dokument body'siga portal qilinadi va ThemeProvider
+ * View'idan tashqarida qoladi; shuning uchun modal ildiziga shu stilni berish shart.
+ */
+export function themeVars(tokens: ColorTokens) {
+  return vars(toVars(tokens));
+}
+
 export function useTheme(): ThemeContextValue {
   const ctx = useContext(ThemeContext);
   if (!ctx) {
