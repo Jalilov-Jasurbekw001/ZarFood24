@@ -14,12 +14,14 @@ import {
 import { Text } from '../components/Text';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { ClosedNotice } from '../components/ClosedNotice';
 import { GlassContainer } from '../components/GlassContainer';
 import { Button } from '../components/Button';
 import { EmptyState } from '../components/EmptyState';
 import { OrderSummary } from '../components/OrderSummary';
 import { formatSum } from '../lib/format';
 import { success } from '../lib/haptics';
+import { useNow } from '../lib/useNow';
 import { toOrderLines } from '../lib/orderLines';
 import { RESTAURANTS } from '../mock/restaurants';
 import type { RootStackParamList } from '../navigation/types';
@@ -33,6 +35,7 @@ import { useLocaleStore } from '../store/locale';
 import { useOrdersStore } from '../store/orders';
 import { useTheme } from '../theme/ThemeContext';
 import { RADIUS } from '../theme/tokens';
+import { getOpenState } from '../utils/hours';
 import { dishUnitPrice } from '../utils/menu';
 
 type Nav = NativeStackNavigationProp<RootStackParamList, 'Payment'>;
@@ -61,6 +64,7 @@ export function PaymentScreen() {
   const locale = useLocaleStore((state) => state.locale);
   const navigation = useNavigation<Nav>();
   const insets = useSafeAreaInsets();
+  const now = useNow(60000);
 
   const methods: Method[] = [
     { id: 'cash', title: t('payment.cash'), hint: t('payment.cashHint'), icon: 'cash-outline' },
@@ -90,6 +94,8 @@ export function PaymentScreen() {
     ),
   );
   const total = itemsTotal + deliveryFee;
+  const openState = restaurant ? getOpenState(restaurant.schedule, new Date(now)) : null;
+  const closedNow = openState != null && !openState.open;
 
   const placeOrder = useOrdersStore((state) => state.placeOrder);
 
@@ -110,10 +116,12 @@ export function PaymentScreen() {
   const cardDigits = cardNumber.replace(/\D/g, '');
   const cardOk = cardDigits.length === 16;
   const expiryOk = /^(0[1-9]|1[0-2])\/\d{2}$/.test(expiry);
-  const canConfirm = payMethod === 'cash' || (cardOk && expiryOk);
+  const canConfirm = (payMethod === 'cash' || (cardOk && expiryOk)) && !closedNow;
 
   const confirm = () => {
     if (!canConfirm || locked.current || lines.length === 0) return;
+    // Restoran shu daqiqada yopilgan bo'lsa buyurtma yaratilmaydi.
+    if (restaurant && !getOpenState(restaurant.schedule, new Date()).open) return;
     locked.current = true;
     setLoading(true);
 
@@ -291,6 +299,9 @@ export function PaymentScreen() {
         style={{ bottom: Math.max(insets.bottom, 16) }}
       >
         <GlassContainer tone="strong" radius={RADIUS.lg} padding={16} shadow blur={40}>
+          {openState && closedNow ? (
+            <ClosedNotice state={openState} style={{ marginBottom: 14 }} />
+          ) : null}
           <View className="mb-[16px] flex-row items-center justify-between">
             <Text className="text-[13px] text-muted">{t('common.total')}</Text>
             <Text className="font-bold text-[18px] text-ink">{formatSum(total, locale)}</Text>

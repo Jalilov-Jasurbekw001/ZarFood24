@@ -25,6 +25,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { alert } from '../lib/alert';
 import { formatSum } from '../lib/format';
+import { useNow } from '../lib/useNow';
 import { RESTAURANTS } from '../mock/restaurants';
 import type { RootStackParamList } from '../navigation/types';
 import {
@@ -37,8 +38,10 @@ import {
 import { useLocaleStore } from '../store/locale';
 import { themeVars, useTheme } from '../theme/ThemeContext';
 import { RADIUS } from '../theme/tokens';
+import { getOpenState } from '../utils/hours';
 import { dishUnitPrice, findDish, modifierLabels } from '../utils/menu';
 import { Button } from './Button';
+import { ClosedNotice } from './ClosedNotice';
 import { GlassContainer, ModalScope } from './GlassContainer';
 import { QtyStepper } from './QtyStepper';
 import { RemoteImage } from './RemoteImage';
@@ -135,6 +138,7 @@ export function CartDrawer({ open, onClose }: Props) {
     useNavigation<NativeStackNavigationProp<RootStackParamList>>();
   const insets = useSafeAreaInsets();
   const { width, height } = useWindowDimensions();
+  const now = useNow(60000);
   const compact = height < COMPACT_HEIGHT;
 
   /** Panel maksimal balandligi: status bar va tepa bo'shliqni hisobga oladi. */
@@ -169,6 +173,8 @@ export function CartDrawer({ open, onClose }: Props) {
   const restaurant = restaurantId
     ? (RESTAURANTS.find((item) => item.id === restaurantId) ?? null)
     : null;
+  const openState = restaurant ? getOpenState(restaurant.schedule, new Date(now)) : null;
+  const closedNow = openState != null && !openState.open;
   const itemsTotal = useCartStore((state) => selectItemsTotal(state, dishUnitPrice));
   const deliveryFee = useCartStore((state) =>
     selectDeliveryFee(
@@ -688,12 +694,24 @@ export function CartDrawer({ open, onClose }: Props) {
                       </Text>
                     </View>
 
+                    {openState && closedNow && !isEmpty ? (
+                      <ClosedNotice
+                        state={openState}
+                        hint={t('hours.closedCartHint')}
+                        style={{ marginTop: compact ? 10 : 12 }}
+                      />
+                    ) : null}
+
                     <Button
                       label={t('cart.order')}
                       size={compact ? 'md' : 'lg'}
                       className={compact ? 'mt-[10px]' : 'mt-[12px]'}
-                      disabled={isEmpty}
+                      disabled={isEmpty || closedNow}
                       onPress={() => {
+                        // Holat bir daqiqada yangilanadi — amal paytida vaqtni qayta tekshiramiz.
+                        if (restaurant && !getOpenState(restaurant.schedule, new Date()).open) {
+                          return;
+                        }
                         onClose();
                         navigation.navigate('Checkout');
                       }}

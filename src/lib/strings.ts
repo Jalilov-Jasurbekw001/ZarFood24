@@ -142,6 +142,10 @@ export const t = {
     opensDay: '{day} kuni {time} da ochiladi',
     opensDayShort: '{day} {time}',
     dayOff: 'Dam olish',
+    closedTitle: 'Restoran hozir yopiq',
+    closedHint: 'Menyuni ko\u2018rishingiz mumkin. Buyurtmalar ochilgach qabul qilinadi.',
+    closedCartHint: 'Savat saqlanib turadi. Ochilgach buyurtma bera olasiz.',
+    closedReason: 'Hozir yopiq',
     /** Hafta kunlari: 0 — yakshanba (Date#getDay). */
     daysShort: ['Yak', 'Dush', 'Sesh', 'Chor', 'Pay', 'Jum', 'Shan'],
     daysFull: ['Yakshanba', 'Dushanba', 'Seshanba', 'Chorshanba', 'Payshanba', 'Juma', 'Shanba'],

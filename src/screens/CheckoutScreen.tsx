@@ -6,11 +6,13 @@ import { KeyboardAvoidingView, Platform, ScrollView, TextInput, View } from 'rea
 import { Text } from '../components/Text';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { ClosedNotice } from '../components/ClosedNotice';
 import { EmptyState } from '../components/EmptyState';
 import { GlassCard, GlassContainer } from '../components/GlassContainer';
 import { OrderSummary } from '../components/OrderSummary';
 import { Button } from '../components/Button';
 import { formatSum } from '../lib/format';
+import { useNow } from '../lib/useNow';
 import { RESTAURANTS } from '../mock/restaurants';
 import type { RootStackParamList } from '../navigation/types';
 import {
@@ -26,6 +28,7 @@ import {
 import { useLocaleStore } from '../store/locale';
 import { useTheme } from '../theme/ThemeContext';
 import { RADIUS } from '../theme/tokens';
+import { getOpenState } from '../utils/hours';
 import { dishUnitPrice } from '../utils/menu';
 
 type Nav = NativeStackNavigationProp<RootStackParamList, 'Checkout'>;
@@ -51,6 +54,7 @@ export function CheckoutScreen() {
   const locale = useLocaleStore((state) => state.locale);
   const navigation = useNavigation<Nav>();
   const insets = useSafeAreaInsets();
+  const now = useNow(60000);
 
   const address = useCheckoutStore((state) => state.address);
   const phone = useCheckoutStore((state) => state.phone);
@@ -89,10 +93,12 @@ export function CheckoutScreen() {
     ),
   );
   const total = itemsTotal + deliveryFee;
+  const openState = restaurant ? getOpenState(restaurant.schedule, new Date(now)) : null;
+  const closedNow = openState != null && !openState.open;
 
   const addressInvalid = address.trim().length < 5;
   const phoneInvalid = phoneDigitCount(phone) < 9;
-  const canContinue = !addressInvalid && !phoneInvalid;
+  const canContinue = !addressInvalid && !phoneInvalid && !closedNow;
 
   if (cartCount === 0) {
     return (
@@ -242,6 +248,9 @@ export function CheckoutScreen() {
         style={{ bottom: Math.max(insets.bottom, 16) }}
       >
         <GlassContainer tone="strong" radius={RADIUS.lg} padding={16} shadow blur={40}>
+          {openState && closedNow ? (
+            <ClosedNotice state={openState} style={{ marginBottom: 14 }} />
+          ) : null}
           <View className="mb-[16px] flex-row items-center justify-between">
             <Text className="text-[13px] text-muted">{t('common.total')}</Text>
             <Text className="font-bold text-[18px] text-ink">{formatSum(total, locale)}</Text>
@@ -250,7 +259,10 @@ export function CheckoutScreen() {
             label={t('checkout.pay')}
             size="lg"
             disabled={!canContinue}
-            onPress={() => navigation.navigate('Payment')}
+            onPress={() => {
+              if (restaurant && !getOpenState(restaurant.schedule, new Date()).open) return;
+              navigation.navigate('Payment');
+            }}
           />
         </GlassContainer>
       </View>

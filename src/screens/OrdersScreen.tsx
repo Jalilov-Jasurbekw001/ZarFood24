@@ -12,6 +12,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Button } from '../components/Button';
 import { EmptyState } from '../components/EmptyState';
 import { GlassContainer } from '../components/GlassContainer';
+import { nextOpenLabel } from '../components/OpeningHours';
 import { PressableScale } from '../components/PressableScale';
 import { alert } from '../lib/alert';
 import { formatDate, formatSum } from '../lib/format';
@@ -19,13 +20,14 @@ import { useNow } from '../lib/useNow';
 import { error as errorHaptic, light } from '../lib/haptics';
 import { STAGE_LABEL_KEY } from '../lib/orderStatus';
 import type { RootStackParamList, TabParamList } from '../navigation/types';
-import type { Dish } from '../mock/restaurants';
+import { RESTAURANTS, type Dish } from '../mock/restaurants';
 import { MAX_LINE_QTY, useCartStore } from '../store/cart';
 import { useLocaleStore, type Locale } from '../store/locale';
 import { useOrdersStore, type Order } from '../store/orders';
 import { useTheme } from '../theme/ThemeContext';
 import { RADIUS } from '../theme/tokens';
 import { dayLabel } from '../utils/date';
+import { getOpenState } from '../utils/hours';
 import { findDish } from '../utils/menu';
 
 type OrdersNav = CompositeNavigationProp<
@@ -167,6 +169,24 @@ export function OrdersScreen() {
         alert(
           t('orders.reorderMissingTitle'),
           t('orders.reorderMissingText'),
+          [{ text: t('common.ok'), onPress: releaseLock }],
+          { onDismiss: releaseLock },
+        );
+        return;
+      }
+
+      // Restoran yopiq bo'lsa savatga qo'shib bo'lmaydi — ochilish vaqtini aytamiz.
+      const targetRestaurant = RESTAURANTS.find(
+        (restaurant) => restaurant.id === items[0].dish.restaurantId,
+      );
+      const openState = targetRestaurant
+        ? getOpenState(targetRestaurant.schedule, new Date())
+        : null;
+      if (openState && !openState.open) {
+        errorHaptic();
+        alert(
+          t('hours.closedTitle'),
+          nextOpenLabel(openState),
           [{ text: t('common.ok'), onPress: releaseLock }],
           { onDismiss: releaseLock },
         );

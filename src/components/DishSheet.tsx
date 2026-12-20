@@ -35,6 +35,8 @@ type Props = {
   dish: Dish | null;
   onClose: () => void;
   onAdd: (dish: Dish, modifierIds: string[], qty: number) => void;
+  /** Restoran yopiq bo'lsa — keyingi ochilish matni (savatga qo'shish bloklanadi). */
+  closedReason?: string | null;
 };
 
 const DURATION = 220;
@@ -76,7 +78,7 @@ const styles = StyleSheet.create({
   },
 });
 
-export function DishSheet({ dish, onClose, onAdd }: Props) {
+export function DishSheet({ dish, onClose, onAdd, closedReason = null }: Props) {
   const { t } = useTranslation();
   const { colors, glass, resolved } = useTheme();
   const locale = useLocaleStore((state) => state.locale);
@@ -187,6 +189,8 @@ export function DishSheet({ dish, onClose, onAdd }: Props) {
     : 0;
   const unitPrice = (current?.price ?? 0) + modifiersTotal;
   const total = unitPrice * qty;
+  /** Yopiq ogohlantirishi pastki panelga qo'shilganda scroll maydoni shuncha kamayadi. */
+  const footerSpace = closedReason ? FOOTER_SPACE + 64 : FOOTER_SPACE;
 
   return (
     <Modal
@@ -227,7 +231,7 @@ export function DishSheet({ dish, onClose, onAdd }: Props) {
                 <ScrollView overScrollMode="never"
                   showsVerticalScrollIndicator={false}
                   bounces={false}
-                  style={{ maxHeight: Math.max(240, height * 0.85 - FOOTER_SPACE) }}
+                  style={{ maxHeight: Math.max(240, height * 0.85 - footerSpace) }}
                   contentContainerStyle={{ paddingBottom: 16 }}
                 >
                   <View>
@@ -402,11 +406,37 @@ export function DishSheet({ dish, onClose, onAdd }: Props) {
                       </Text>
                     </View>
 
+                    {closedReason ? (
+                      <View
+                        accessibilityRole="alert"
+                        style={{
+                          marginTop: compact ? 10 : 12,
+                          borderRadius: RADIUS.md,
+                          borderWidth: 1,
+                          borderColor: glass.border,
+                          backgroundColor: colors.warningSoft,
+                          paddingHorizontal: 12,
+                          paddingVertical: 8,
+                        }}
+                      >
+                        <Text className="font-semibold text-[12px]" style={{ color: colors.warning }}>
+                          {t('hours.closedTitle')}
+                        </Text>
+                        <Text numberOfLines={1} className="mt-[1px] text-[11.5px] text-ink">
+                          {closedReason}
+                        </Text>
+                      </View>
+                    ) : null}
+
                     <Button
-                      label={t('dish.add')}
+                      label={closedReason ? t('hours.closedReason') : t('dish.add')}
                       size="lg"
                       className={compact ? 'mt-[12px]' : 'mt-[16px]'}
-                      onPress={() => onAdd(current, selected, qty)}
+                      disabled={Boolean(closedReason)}
+                      onPress={() => {
+                        if (closedReason) return;
+                        onAdd(current, selected, qty);
+                      }}
                     />
                   </GlassCard>
                 </View>

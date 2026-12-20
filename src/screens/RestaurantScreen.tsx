@@ -10,10 +10,11 @@ import { Button } from '../components/Button';
 import { CartButton } from '../components/CartButton';
 import { CartDrawer } from '../components/CartDrawer';
 import { DishSheet } from '../components/DishSheet';
+import { ClosedNotice } from '../components/ClosedNotice';
 import { EmptyState } from '../components/EmptyState';
 import { GlassCard, GlassContainer } from '../components/GlassContainer';
 import { OpenBadge } from '../components/OpenBadge';
-import { OpeningHours } from '../components/OpeningHours';
+import { OpeningHours, nextOpenLabel } from '../components/OpeningHours';
 import { QtyStepper } from '../components/QtyStepper';
 import { RemoteImage } from '../components/RemoteImage';
 import { Skeleton } from '../components/Skeleton';
@@ -87,6 +88,7 @@ export function RestaurantScreen({ route, navigation }: Props) {
   const groups = groupDishes(dishesOfRestaurant(restaurantId));
   const now = useNow(60000);
   const openState = restaurant ? getOpenState(restaurant.schedule, new Date(now)) : null;
+  const closedReason = openState && !openState.open ? nextOpenLabel(openState) : null;
 
   const [sheetDish, setSheetDish] = useState<Dish | null>(null);
   const [drawerOpen, setDrawerOpen] = useState(false);
@@ -163,6 +165,15 @@ export function RestaurantScreen({ route, navigation }: Props) {
   };
 
   const addWithConfirm = (dish: Dish, modifierIds: string[], qty: number) => {
+    // Restoran yopiq bo'lsa buyurtma qabul qilinmaydi. Holat bir daqiqada yangilanadi,
+    // shuning uchun amal paytida vaqtni qayta tekshiramiz (chegara daqiqasi uchun).
+    const current = getOpenState(restaurant.schedule, new Date());
+    if (!current.open) {
+      alert(t('hours.closedTitle'), nextOpenLabel(current), [
+        { text: t('common.ok'), style: 'cancel' },
+      ]);
+      return;
+    }
     if (cartRestaurantId && cartRestaurantId !== dish.restaurantId) {
       alert(
         t('restaurant.switchCartTitle'),
@@ -328,6 +339,14 @@ export function RestaurantScreen({ route, navigation }: Props) {
               ) : null}
             </GlassCard>
 
+            {openState && !openState.open ? (
+              <ClosedNotice
+                state={openState}
+                hint={t('hours.closedHint')}
+                style={{ marginHorizontal: 16, marginTop: 12 }}
+              />
+            ) : null}
+
             {groups.length > 0 ? (
               <>
                 <View className="mt-[16px] px-[16px]">
@@ -492,7 +511,23 @@ export function RestaurantScreen({ route, navigation }: Props) {
                                   transition={120}
                                 />
                               </Pressable>
-                              {line ? null : (
+                              {line ? null : closedReason ? (
+                                // Restoran yopiq: qo'shish o'rniga qulf (menyu ko'rish mumkin).
+                                <View
+                                  accessible
+                                  accessibilityRole="button"
+                                  accessibilityState={{ disabled: true }}
+                                  accessibilityLabel={`${dish.name} — ${t('hours.closedReason')}`}
+                                  className="absolute -bottom-[8px] -right-[8px] h-[40px] w-[40px] items-center justify-center rounded-pill"
+                                  style={{
+                                    backgroundColor: colors.sunken,
+                                    borderWidth: 2,
+                                    borderColor: colors.surface,
+                                  }}
+                                >
+                                  <Ionicons name="lock-closed" size={16} color={colors.muted} />
+                                </View>
+                              ) : (
                                 <Pressable
                                   onPress={() => addWithConfirm(dish, [], 1)}
                                   hitSlop={8}
@@ -580,6 +615,7 @@ export function RestaurantScreen({ route, navigation }: Props) {
         dish={sheetDish}
         onClose={() => setSheetDish(null)}
         onAdd={addWithConfirm}
+        closedReason={closedReason}
       />
       <CartDrawer open={drawerOpen} onClose={() => setDrawerOpen(false)} />
     </View>
