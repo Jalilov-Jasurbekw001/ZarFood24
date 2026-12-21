@@ -1,0 +1,206 @@
+import { Ionicons } from '@expo/vector-icons';
+import { LinearGradient } from 'expo-linear-gradient';
+import type { ReactNode } from 'react';
+import { useTranslation } from 'react-i18next';
+import {
+  KeyboardAvoidingView,
+  Platform,
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  View,
+  type StyleProp,
+  type ViewStyle,
+} from 'react-native';
+import Animated from 'react-native-reanimated';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+
+import { useTheme } from '../../theme/ThemeContext';
+import { RADIUS } from '../../theme/tokens';
+import { Text } from '../Text';
+import type { AuthMotion } from './useAuthMotion';
+
+type LayoutProps = {
+  motion: AuthMotion;
+  onBack: () => void;
+  backTestID?: string;
+  showLogo?: boolean;
+  title?: string;
+  subtitle?: string;
+  children: ReactNode;
+};
+
+/**
+ * Auth ekranlarining umumiy skeleti: klaviaturadan himoya, scroll, orqaga
+ * tugmasi, logotip/sarlavha va markazlashgan kontent (mobile — to'liq ekran,
+ * keng ekranda — 420px karta).
+ */
+export function AuthLayout({
+  motion,
+  onBack,
+  backTestID,
+  showLogo = false,
+  title,
+  subtitle,
+  children,
+}: LayoutProps) {
+  const { t } = useTranslation();
+  const { colors, glass } = useTheme();
+  const insets = useSafeAreaInsets();
+  const hasHeader = showLogo || Boolean(title) || Boolean(subtitle);
+
+  return (
+    <KeyboardAvoidingView
+      className="flex-1"
+      behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
+    >
+      <ScrollView
+        contentContainerStyle={{
+          flexGrow: 1,
+          paddingTop: insets.top + 12,
+          paddingBottom: insets.bottom + 24,
+          paddingHorizontal: 16,
+          justifyContent: 'center',
+        }}
+        keyboardShouldPersistTaps="handled"
+        keyboardDismissMode="on-drag"
+        showsVerticalScrollIndicator={false}
+        overScrollMode="never"
+      >
+        <Animated.View className="w-full self-center" style={[styles.content, motion.fadeStyle]}>
+          <View className="mb-[12px] flex-row items-center">
+            <Pressable
+              testID={backTestID}
+              onPress={onBack}
+              accessibilityRole="button"
+              accessibilityLabel={t('auth.back')}
+              hitSlop={8}
+              style={[
+                styles.iconButton,
+                { backgroundColor: glass.bg, borderColor: glass.border },
+              ]}
+            >
+              <Ionicons name="chevron-back" size={22} color={colors.ink} />
+            </Pressable>
+          </View>
+
+          {hasHeader ? (
+            <View className="items-center">
+              {showLogo ? (
+                <View className="flex-row items-center">
+                  <View style={styles.logoShadow}>
+                    <LinearGradient
+                      colors={[colors.brand, colors.brandDeep]}
+                      start={{ x: 0, y: 0 }}
+                      end={{ x: 1, y: 1 }}
+                      style={styles.logo}
+                    >
+                      <Ionicons name="fast-food" size={24} color={colors.onBrand} />
+                    </LinearGradient>
+                  </View>
+                  <Text className="ml-[10px] font-bold text-[22px] tracking-[-0.6px] text-ink">
+                    ZarFood<Text style={{ color: colors.brand }}>24</Text>
+                  </Text>
+                </View>
+              ) : null}
+
+              {title ? (
+                <Text
+                  className={
+                    showLogo
+                      ? 'mt-[14px] text-center font-bold text-[26px] tracking-[-0.6px] text-ink'
+                      : 'text-center font-bold text-[24px] tracking-[-0.5px] text-ink'
+                  }
+                >
+                  {title}
+                </Text>
+              ) : null}
+
+              {subtitle ? (
+                <Text className="mt-[4px] text-center text-[13px] leading-[19px] text-muted">
+                  {subtitle}
+                </Text>
+              ) : null}
+            </View>
+          ) : null}
+
+          {children}
+        </Animated.View>
+      </ScrollView>
+    </KeyboardAvoidingView>
+  );
+}
+
+type CardProps = {
+  /** Berilsa, xato paytida karta silkinadi. */
+  motion?: AuthMotion;
+  padded?: boolean;
+  style?: StyleProp<ViewStyle>;
+  children: ReactNode;
+};
+
+/** Markazlashgan yumshoq burchakli karta. */
+export function AuthCard({ motion, padded = true, style, children }: CardProps) {
+  const { glass, resolved } = useTheme();
+  const card = (
+    <View
+      className={padded ? 'overflow-hidden p-[20px]' : 'overflow-hidden'}
+      style={[
+        styles.card,
+        {
+          backgroundColor: glass.bgStrong,
+          borderColor: glass.border,
+          shadowColor: glass.shadowColor,
+          shadowOpacity: resolved === 'dark' ? 0.4 : 0.14,
+        },
+        style,
+      ]}
+    >
+      {children}
+    </View>
+  );
+
+  if (!motion) return card;
+  return <Animated.View style={[styles.cardWrap, motion.shakeStyle]}>{card}</Animated.View>;
+}
+
+const styles = StyleSheet.create({
+  content: {
+    maxWidth: 420,
+  },
+  iconButton: {
+    width: 42,
+    height: 42,
+    borderRadius: RADIUS.pill,
+    borderWidth: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  logoShadow: {
+    width: 48,
+    height: 48,
+    borderRadius: 15,
+    backgroundColor: '#FF7A00',
+    shadowColor: '#FF7A00',
+    shadowOpacity: 0.4,
+    shadowRadius: 14,
+    shadowOffset: { width: 0, height: 8 },
+    elevation: 8,
+  },
+  logo: {
+    flex: 1,
+    borderRadius: 15,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  cardWrap: {
+    marginTop: 20,
+  },
+  card: {
+    borderRadius: 28,
+    borderWidth: 1,
+    shadowRadius: 30,
+    shadowOffset: { width: 0, height: 14 },
+    elevation: 10,
+  },
+});

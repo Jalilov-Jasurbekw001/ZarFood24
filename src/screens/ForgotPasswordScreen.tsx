@@ -1,18 +1,8 @@
 import { Ionicons } from '@expo/vector-icons';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
-import { useEffect, useRef, useState, type ComponentRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import {
-  KeyboardAvoidingView,
-  Platform,
-  Pressable,
-  ScrollView,
-  StyleSheet,
-  TextInput,
-  View,
-} from 'react-native';
-import Animated from 'react-native-reanimated';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { Keyboard, StyleSheet, View } from 'react-native';
 
 import { describeAuthError, formatRetryAfter, toAuthError } from '../auth/errors';
 import {
@@ -23,10 +13,15 @@ import {
   type FieldErrors,
 } from '../auth/validation';
 import { AuthErrorBanner } from '../components/auth/AuthErrorBanner';
-import { AuthTextField } from '../components/auth/AuthTextField';
-import { OtpInput } from '../components/auth/OtpInput';
+import { AuthCard, AuthLayout } from '../components/auth/AuthLayout';
+import { AuthTextField, type AuthTextInputRef } from '../components/auth/AuthTextField';
+import { OtpHelper } from '../components/auth/OtpHelper';
+import { OtpInput, type OtpInputRef } from '../components/auth/OtpInput';
+import { OtpTargetBox } from '../components/auth/OtpTargetBox';
 import { PasswordStrength } from '../components/auth/PasswordStrength';
+import { PasswordVisibilityButton } from '../components/auth/PasswordVisibilityButton';
 import { useAuthMotion } from '../components/auth/useAuthMotion';
+import { useStepBack } from '../components/auth/useStepBack';
 import { Button } from '../components/Button';
 import { Text } from '../components/Text';
 import { error as errorHaptic, light, success as successHaptic } from '../lib/haptics';
@@ -34,7 +29,6 @@ import { formatPhoneInput, normalizePhone, phoneDigitCount } from '../lib/phone'
 import type { RootStackParamList } from '../navigation/types';
 import { useAuthStore } from '../store/auth';
 import { useTheme } from '../theme/ThemeContext';
-import { RADIUS } from '../theme/tokens';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'ForgotPassword'>;
 
@@ -49,9 +43,8 @@ type Busy = 'idle' | 'sending' | 'resending' | 'submitting';
  */
 export function ForgotPasswordScreen({ navigation, route }: Props) {
   const { t } = useTranslation();
-  const { colors, glass, resolved } = useTheme();
-  const insets = useSafeAreaInsets();
-  const { fadeStyle, shakeStyle, shake } = useAuthMotion();
+  const { colors } = useTheme();
+  const motion = useAuthMotion();
 
   const requestPasswordReset = useAuthStore((state) => state.requestPasswordReset);
   const resetPassword = useAuthStore((state) => state.resetPassword);
@@ -76,13 +69,14 @@ export function ForgotPasswordScreen({ navigation, route }: Props) {
   const [errorInfo, setErrorInfo] = useState<ReturnType<typeof describeAuthError> | null>(null);
   const [busy, setBusy] = useState<Busy>('idle');
 
-  const identifierRef = useRef<ComponentRef<typeof TextInput>>(null);
-  const codeRef = useRef<ComponentRef<typeof TextInput>>(null);
-  const passwordRef = useRef<ComponentRef<typeof TextInput>>(null);
-  const confirmRef = useRef<ComponentRef<typeof TextInput>>(null);
+  const identifierRef = useRef<AuthTextInputRef>(null);
+  const codeRef = useRef<OtpInputRef>(null);
+  const passwordRef = useRef<AuthTextInputRef>(null);
+  const confirmRef = useRef<AuthTextInputRef>(null);
 
   const resendSeconds = resendAt ? Math.max(0, Math.ceil((resendAt - now) / 1000)) : 0;
   const lockedSeconds = lockedUntil ? Math.max(0, Math.ceil((lockedUntil - now) / 1000)) : 0;
+  const loading = busy !== 'idle';
 
   useEffect(() => {
     if (!resendAt && !lockedUntil) return;
@@ -114,15 +108,14 @@ export function ForgotPasswordScreen({ navigation, route }: Props) {
   };
 
   const handlePhoneChange = (text: string) => {
-    if (phoneDigitCount(text) === 0) setIdentifier('');
-    else setIdentifier(formatPhoneInput(text));
+    setIdentifier(phoneDigitCount(text) === 0 ? '' : formatPhoneInput(text));
     clearFieldError('identifier');
   };
 
   const handleError = (err: unknown) => {
     const authErr = toAuthError(err);
     errorHaptic();
-    shake();
+    motion.shake();
     const current = Date.now();
     setNow(current);
     if (authErr.code === 'ACCOUNT_LOCKED') {
@@ -142,7 +135,7 @@ export function ForgotPasswordScreen({ navigation, route }: Props) {
       if (!parsed.ok) {
         setErrors(parsed.errors);
         errorHaptic();
-        shake();
+        motion.shake();
         return;
       }
       setErrors({});
@@ -153,7 +146,7 @@ export function ForgotPasswordScreen({ navigation, route }: Props) {
       const result = await requestPasswordReset(currentTarget);
       const current = Date.now();
       setNow(current);
-      setTarget(isResend ? target : currentTarget);
+      setTarget(currentTarget);
       setDevCode(result.devCode);
       setResendAt(current + (result.retryAfterSec || 60) * 1000);
       setStep('reset');
@@ -174,7 +167,7 @@ export function ForgotPasswordScreen({ navigation, route }: Props) {
     if (!parsed.ok) {
       setErrors(parsed.errors);
       errorHaptic();
-      shake();
+      motion.shake();
       return;
     }
     setErrors({});
@@ -186,6 +179,7 @@ export function ForgotPasswordScreen({ navigation, route }: Props) {
         password: parsed.data.password,
       });
       successHaptic();
+      Keyboard.dismiss();
       setStep('done');
     } catch (err) {
       handleError(err);
@@ -194,19 +188,27 @@ export function ForgotPasswordScreen({ navigation, route }: Props) {
     }
   };
 
+  const backToRequest = () => {
+    setStep('request');
+    setErrors({});
+    setErrorInfo(null);
+    setResendAt(null);
+    setDevCode(undefined);
+    setTimeout(() => identifierRef.current?.focus(), 60);
+  };
+
   const goBack = () => {
     light();
     if (step === 'reset') {
-      setStep('request');
-      setErrors({});
-      setErrorInfo(null);
-      setResendAt(null);
-      setDevCode(undefined);
+      backToRequest();
       return;
     }
     if (navigation.canGoBack()) navigation.goBack();
     else navigation.replace('Login');
   };
+
+  // Android "orqaga" tugmasi yangi parol qadamida telefon maydoniga qaytaradi.
+  useStepBack(step === 'reset', backToRequest);
 
   const bannerMessage =
     lockedSeconds > 0
@@ -218,359 +220,198 @@ export function ForgotPasswordScreen({ navigation, route }: Props) {
         : null;
 
   return (
-    <KeyboardAvoidingView
-      className="flex-1"
-      behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
+    <AuthLayout
+      motion={motion}
+      onBack={goBack}
+      title={
+        step === 'request'
+          ? t('auth.forgotTitle')
+          : step === 'reset'
+            ? t('auth.resetTitle')
+            : undefined
+      }
+      subtitle={
+        step === 'request'
+          ? t('auth.forgotSubtitle')
+          : step === 'reset'
+            ? t('auth.resetSubtitle', { target: maskIdentifier(target) })
+            : undefined
+      }
     >
-      <ScrollView
-        contentContainerStyle={{
-          flexGrow: 1,
-          paddingTop: insets.top + 12,
-          paddingBottom: insets.bottom + 24,
-          paddingHorizontal: 16,
-          justifyContent: 'center',
-        }}
-        keyboardShouldPersistTaps="handled"
-        showsVerticalScrollIndicator={false}
-        overScrollMode="never"
-      >
-        <Animated.View className="w-full self-center" style={[styles.content, fadeStyle]}>
-          <View className="mb-[12px] flex-row items-center">
-            <Pressable
-              onPress={goBack}
-              accessibilityRole="button"
-              accessibilityLabel={t('auth.back')}
-              hitSlop={8}
-              style={[
-                styles.iconButton,
-                { backgroundColor: glass.bg, borderColor: glass.border },
-              ]}
-            >
-              <Ionicons name="chevron-back" size={22} color={colors.ink} />
-            </Pressable>
+      {step === 'done' ? (
+        <AuthCard motion={motion} padded={false} style={styles.doneCard}>
+          <View
+            className="h-[68px] w-[68px] items-center justify-center rounded-pill"
+            style={{ backgroundColor: colors.good }}
+          >
+            <Ionicons name="checkmark" size={34} color={colors.white} />
           </View>
-
-          {step === 'done' ? (
-            <Animated.View style={shakeStyle}>
-              <View
-                className="items-center overflow-hidden px-[22px] py-[30px]"
-                style={[
-                  styles.card,
-                  {
-                    backgroundColor: glass.bgStrong,
-                    borderColor: glass.border,
-                    shadowColor: glass.shadowColor,
-                    shadowOpacity: resolved === 'dark' ? 0.4 : 0.14,
-                  },
-                ]}
-              >
-                <View
-                  className="h-[68px] w-[68px] items-center justify-center rounded-pill"
-                  style={{ backgroundColor: colors.good }}
-                >
-                  <Ionicons name="checkmark" size={34} color={colors.white} />
-                </View>
-                <Text className="mt-[16px] text-center font-bold text-[20px] text-ink">
-                  {t('auth.resetDoneTitle')}
-                </Text>
-                <Text className="mt-[6px] text-center text-[13px] leading-[19px] text-muted">
-                  {t('auth.resetDoneText')}
-                </Text>
-                <View className="mt-[20px] w-full">
-                  <Button
-                    label={t('auth.backToLogin')}
-                    size="lg"
-                    onPress={() => {
-                      light();
-                      // Login allaqachon stack'da — unga qaytamiz (stack takrorlanmaydi).
-                      if (navigation.canGoBack()) navigation.goBack();
-                      else navigation.replace('Login');
-                    }}
-                  />
-                </View>
+          <Text className="mt-[16px] text-center font-bold text-[20px] text-ink">
+            {t('auth.resetDoneTitle')}
+          </Text>
+          <Text className="mt-[6px] text-center text-[13px] leading-[19px] text-muted">
+            {t('auth.resetDoneText')}
+          </Text>
+          <View className="mt-[20px] w-full">
+            <Button
+              label={t('auth.backToLogin')}
+              size="lg"
+              onPress={() => {
+                light();
+                // Login allaqachon stack'da — unga qaytamiz (stack takrorlanmaydi).
+                if (navigation.canGoBack()) navigation.goBack();
+                else navigation.replace('Login');
+              }}
+            />
+          </View>
+        </AuthCard>
+      ) : (
+        <AuthCard motion={motion}>
+          {step === 'request' ? (
+            <>
+              <View className="mb-[16px]">
+                <AuthTextField
+                  ref={identifierRef}
+                  testID="forgot-identifier"
+                  label={t('auth.identifierLabelPhone')}
+                  icon="phone-portrait-outline"
+                  value={identifier}
+                  onChangeText={handlePhoneChange}
+                  error={errors.identifier ? t(errors.identifier) : undefined}
+                  inputMode="tel"
+                  keyboardType="phone-pad"
+                  autoComplete="tel"
+                  textContentType="telephoneNumber"
+                  maxLength={17}
+                  returnKeyType="done"
+                  onSubmitEditing={() => void requestCode(false)}
+                />
               </View>
-            </Animated.View>
+
+              <AuthErrorBanner testID="forgot-banner" message={bannerMessage} />
+
+              <Button
+                testID="forgot-send"
+                label={t('auth.forgotSend')}
+                size="lg"
+                loading={loading}
+                disabled={lockedSeconds > 0}
+                onPress={() => {
+                  light();
+                  void requestCode(false);
+                }}
+              />
+            </>
           ) : (
             <>
-              <View className="mb-[18px] items-center">
-                <Text className="text-center font-bold text-[24px] tracking-[-0.5px] text-ink">
-                  {step === 'request' ? t('auth.forgotTitle') : t('auth.resetTitle')}
-                </Text>
-                <Text className="mt-[6px] text-center text-[13px] leading-[19px] text-muted">
-                  {step === 'request'
-                    ? t('auth.forgotSubtitle')
-                    : t('auth.resetSubtitle', { target: maskIdentifier(target) })}
-                </Text>
+              <OtpTargetBox target={target} onChange={backToRequest} />
+
+              <View className="mb-[14px]">
+                <OtpInput
+                  ref={codeRef}
+                  testID="forgot-code"
+                  label={t('auth.otpCodeLabel')}
+                  value={code}
+                  onChangeText={(text) => {
+                    setCode(text);
+                    clearFieldError('code');
+                  }}
+                  error={errors.code ? t(errors.code) : undefined}
+                  returnKeyType="next"
+                  onSubmitEditing={() => passwordRef.current?.focus()}
+                />
+                <OtpHelper
+                  devCode={devCode}
+                  resendSeconds={resendSeconds}
+                  onResend={() => void requestCode(true)}
+                  resendDisabled={loading}
+                />
               </View>
 
-              <Animated.View style={shakeStyle}>
-                <View
-                  className="overflow-hidden p-[20px]"
-                  style={[
-                    styles.card,
-                    {
-                      backgroundColor: glass.bgStrong,
-                      borderColor: glass.border,
-                      shadowColor: glass.shadowColor,
-                      shadowOpacity: resolved === 'dark' ? 0.4 : 0.14,
-                    },
-                  ]}
-                >
-                  {step === 'request' ? (
-                    <>
-                      <View className="mb-[16px]">
-                        <AuthTextField
-                          ref={identifierRef}
-                          testID="forgot-identifier"
-                          label={t('auth.identifierLabelPhone')}
-                          icon="phone-portrait-outline"
-                          value={identifier}
-                          onChangeText={handlePhoneChange}
-                          error={errors.identifier ? t(errors.identifier) : undefined}
-                          inputMode="tel"
-                          keyboardType="phone-pad"
-                          autoComplete="tel"
-                          textContentType="telephoneNumber"
-                          maxLength={17}
-                          returnKeyType="done"
-                          onSubmitEditing={() => void requestCode(false)}
-                        />
-                      </View>
+              <View className="mb-[14px]">
+                <AuthTextField
+                  ref={passwordRef}
+                  testID="forgot-password"
+                  label={t('auth.newPasswordLabel')}
+                  icon="lock-closed-outline"
+                  value={password}
+                  onChangeText={(text) => {
+                    setPassword(text);
+                    clearFieldError('password');
+                  }}
+                  error={errors.password ? t(errors.password) : undefined}
+                  secureTextEntry={!showPassword}
+                  autoComplete="new-password"
+                  textContentType="newPassword"
+                  autoCapitalize="none"
+                  autoCorrect={false}
+                  maxLength={128}
+                  returnKeyType="next"
+                  onSubmitEditing={() => confirmRef.current?.focus()}
+                  rightSlot={
+                    <PasswordVisibilityButton
+                      visible={showPassword}
+                      onToggle={() => setShowPassword((value) => !value)}
+                    />
+                  }
+                />
+                <PasswordStrength password={password} />
+              </View>
 
-                      <AuthErrorBanner testID="forgot-banner" message={bannerMessage} />
+              <View className="mb-[16px]">
+                <AuthTextField
+                  ref={confirmRef}
+                  testID="forgot-confirm"
+                  label={t('auth.confirmPasswordLabel')}
+                  icon="lock-closed-outline"
+                  value={confirm}
+                  onChangeText={(text) => {
+                    setConfirm(text);
+                    clearFieldError('confirm');
+                  }}
+                  error={errors.confirm ? t(errors.confirm) : undefined}
+                  secureTextEntry={!showConfirm}
+                  autoComplete="new-password"
+                  textContentType="newPassword"
+                  autoCapitalize="none"
+                  autoCorrect={false}
+                  maxLength={128}
+                  returnKeyType="done"
+                  onSubmitEditing={() => void submitReset()}
+                  rightSlot={
+                    <PasswordVisibilityButton
+                      visible={showConfirm}
+                      onToggle={() => setShowConfirm((value) => !value)}
+                    />
+                  }
+                />
+              </View>
 
-                      <Button
-                        testID="forgot-send"
-                        label={t('auth.forgotSend')}
-                        size="lg"
-                        loading={busy !== 'idle'}
-                        disabled={lockedSeconds > 0}
-                        onPress={() => {
-                          light();
-                          void requestCode(false);
-                        }}
-                      />
-                    </>
-                  ) : (
-                    <>
-                      <View
-                        className="mb-[12px] flex-row items-center justify-between rounded-btn px-[12px] py-[10px]"
-                        style={{
-                          backgroundColor: colors.sunken,
-                          borderWidth: 1,
-                          borderColor: colors.line,
-                        }}
-                      >
-                        <View className="flex-1 flex-row items-center">
-                          <Ionicons
-                            name="phone-portrait-outline"
-                            size={16}
-                            color={colors.muted}
-                          />
-                          <Text
-                            numberOfLines={1}
-                            className="ml-[8px] flex-1 text-[13px] text-ink"
-                          >
-                            {t('auth.otpSent', { target: maskIdentifier(target) })}
-                          </Text>
-                        </View>
-                        <Pressable
-                          onPress={() => {
-                            setStep('request');
-                            setErrors({});
-                            setErrorInfo(null);
-                            setResendAt(null);
-                            setDevCode(undefined);
-                            setTimeout(() => identifierRef.current?.focus(), 60);
-                          }}
-                          accessibilityRole="button"
-                          accessibilityLabel={t('auth.otpChange')}
-                          hitSlop={8}
-                        >
-                          <Text
-                            className="ml-[8px] text-[13px] font-semibold"
-                            style={{ color: colors.brandInk }}
-                          >
-                            {t('auth.otpChange')}
-                          </Text>
-                        </Pressable>
-                      </View>
+              <AuthErrorBanner message={bannerMessage} />
 
-                      <View className="mb-[14px]">
-                        <OtpInput
-                          ref={codeRef}
-                          testID="forgot-code"
-                          label={t('auth.otpCodeLabel')}
-                          value={code}
-                          onChangeText={(text) => {
-                            setCode(text);
-                            clearFieldError('code');
-                          }}
-                          error={errors.code ? t(errors.code) : undefined}
-                          returnKeyType="next"
-                          onSubmitEditing={() => passwordRef.current?.focus()}
-                        />
-                        {devCode ? (
-                          <Text className="mt-[8px] text-[12px] text-muted">
-                            {t('auth.otpDemoCode', { code: devCode })}
-                          </Text>
-                        ) : null}
-                        <View className="mt-[8px] flex-row items-center">
-                          {resendSeconds > 0 ? (
-                            <Text className="text-[12px] text-muted">
-                              {t('auth.otpResendIn', { seconds: resendSeconds })}
-                            </Text>
-                          ) : (
-                            <Pressable
-                              onPress={() => void requestCode(true)}
-                              disabled={busy !== 'idle'}
-                              accessibilityRole="button"
-                              accessibilityLabel={t('auth.otpResend')}
-                              accessibilityState={{ disabled: busy !== 'idle' }}
-                              hitSlop={8}
-                            >
-                              <Text
-                                className="text-[12px] font-semibold"
-                                style={{
-                                  color: busy !== 'idle' ? colors.muted : colors.brandInk,
-                                }}
-                              >
-                                {t('auth.otpResend')}
-                              </Text>
-                            </Pressable>
-                          )}
-                        </View>
-                      </View>
-
-                      <View className="mb-[14px]">
-                        <AuthTextField
-                          ref={passwordRef}
-                          testID="forgot-password"
-                          label={t('auth.newPasswordLabel')}
-                          icon="lock-closed-outline"
-                          value={password}
-                          onChangeText={(text) => {
-                            setPassword(text);
-                            clearFieldError('password');
-                          }}
-                          error={errors.password ? t(errors.password) : undefined}
-                          secureTextEntry={!showPassword}
-                          autoComplete="new-password"
-                          textContentType="newPassword"
-                          autoCapitalize="none"
-                          autoCorrect={false}
-                          maxLength={128}
-                          returnKeyType="next"
-                          onSubmitEditing={() => confirmRef.current?.focus()}
-                          rightSlot={
-                            <Pressable
-                              onPress={() => setShowPassword((value) => !value)}
-                              accessibilityRole="button"
-                              accessibilityLabel={
-                                showPassword ? t('auth.hidePassword') : t('auth.showPassword')
-                              }
-                              hitSlop={10}
-                              style={styles.eyeButton}
-                            >
-                              <Ionicons
-                                name={showPassword ? 'eye-off-outline' : 'eye-outline'}
-                                size={20}
-                                color={colors.muted}
-                              />
-                            </Pressable>
-                          }
-                        />
-                        <PasswordStrength password={password} />
-                      </View>
-
-                      <View className="mb-[16px]">
-                        <AuthTextField
-                          ref={confirmRef}
-                          testID="forgot-confirm"
-                          label={t('auth.confirmPasswordLabel')}
-                          icon="lock-closed-outline"
-                          value={confirm}
-                          onChangeText={(text) => {
-                            setConfirm(text);
-                            clearFieldError('confirm');
-                          }}
-                          error={errors.confirm ? t(errors.confirm) : undefined}
-                          secureTextEntry={!showConfirm}
-                          autoComplete="new-password"
-                          textContentType="newPassword"
-                          autoCapitalize="none"
-                          autoCorrect={false}
-                          maxLength={128}
-                          returnKeyType="done"
-                          onSubmitEditing={() => void submitReset()}
-                          rightSlot={
-                            <Pressable
-                              onPress={() => setShowConfirm((value) => !value)}
-                              accessibilityRole="button"
-                              accessibilityLabel={
-                                showConfirm ? t('auth.hidePassword') : t('auth.showPassword')
-                              }
-                              hitSlop={10}
-                              style={styles.eyeButton}
-                            >
-                              <Ionicons
-                                name={showConfirm ? 'eye-off-outline' : 'eye-outline'}
-                                size={20}
-                                color={colors.muted}
-                              />
-                            </Pressable>
-                          }
-                        />
-                      </View>
-
-                      <AuthErrorBanner message={bannerMessage} />
-
-                      <Button
-                        testID="forgot-submit"
-                        label={t('auth.resetSubmit')}
-                        size="lg"
-                        loading={busy !== 'idle'}
-                        disabled={lockedSeconds > 0}
-                        onPress={() => {
-                          light();
-                          void submitReset();
-                        }}
-                      />
-                    </>
-                  )}
-                </View>
-              </Animated.View>
+              <Button
+                testID="forgot-submit"
+                label={t('auth.resetSubmit')}
+                size="lg"
+                loading={loading}
+                disabled={lockedSeconds > 0}
+                onPress={() => {
+                  light();
+                  void submitReset();
+                }}
+              />
             </>
           )}
-        </Animated.View>
-      </ScrollView>
-    </KeyboardAvoidingView>
+        </AuthCard>
+      )}
+    </AuthLayout>
   );
 }
 
 const styles = StyleSheet.create({
-  content: {
-    maxWidth: 420,
-  },
-  iconButton: {
-    width: 42,
-    height: 42,
-    borderRadius: RADIUS.pill,
-    borderWidth: 1,
+  doneCard: {
     alignItems: 'center',
-    justifyContent: 'center',
-  },
-  card: {
-    borderRadius: 28,
-    borderWidth: 1,
-    shadowRadius: 30,
-    shadowOffset: { width: 0, height: 14 },
-    elevation: 10,
-  },
-  eyeButton: {
-    width: 36,
-    height: 36,
-    alignItems: 'center',
-    justifyContent: 'center',
+    paddingHorizontal: 22,
+    paddingVertical: 30,
   },
 });

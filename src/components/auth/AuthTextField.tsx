@@ -67,13 +67,7 @@ export const AuthTextField = forwardRef<AuthTextInputRef, Props>(function AuthTe
     lineHeight: interpolate(float.value, [0, 1], [20, 14]),
   }));
 
-  const labelColor = hasError
-    ? colors.bad
-    : focused
-      ? colors.brandInk
-      : floated
-        ? colors.muted
-        : colors.muted;
+  const labelColor = hasError ? colors.bad : focused ? colors.brandInk : colors.muted;
 
   return (
     <View>

@@ -40,13 +40,9 @@ export type IssuedSession = {
   refreshToken: string;
 };
 
-function userFromIdentifier(identifier: string): AuthUser {
-  if (identifier.includes('@')) {
-    const local = identifier.split('@')[0] ?? '';
-    const name = local.length > 0 ? local.charAt(0).toUpperCase() + local.slice(1) : '';
-    return { id: `demo:${identifier}`, name, email: identifier };
-  }
-  return { id: `demo:${identifier}`, name: '', phone: identifier };
+/** Demo foydalanuvchi — faqat telefon raqami bilan (email orqali kirish yo'q). */
+function userFromPhone(phone: string): AuthUser {
+  return { id: `demo:${phone}`, name: '', phone };
 }
 
 export class DemoAuthBackend {
@@ -69,7 +65,7 @@ export class DemoAuthBackend {
     this.refreshTokens.set(refreshToken, { identifier, used: false });
     return {
       session: {
-        user: userFromIdentifier(identifier),
+        user: userFromPhone(identifier),
         accessToken: `demo-access-${this.sequence}-${Date.now()}`,
         expiresIn: DEMO_ACCESS_TTL_SEC,
       },
@@ -207,9 +203,8 @@ export class DemoAuthBackend {
 
   /** "Meni eslab qol" uchun: yangi sessiya ochadi (cookie amal qilgandek). */
   restore(user: AuthUser): IssuedSession {
-    const identifier = user.phone ?? user.email;
-    if (!identifier) throw new AuthError('SESSION_EXPIRED');
-    return this.issue(identifier);
+    if (!user.phone) throw new AuthError('SESSION_EXPIRED');
+    return this.issue(user.phone);
   }
 
   logout(refreshToken: string | null): void {

@@ -1,6 +1,6 @@
 import { Ionicons } from '@expo/vector-icons';
 import { useEffect } from 'react';
-import { StyleSheet } from 'react-native';
+import { Keyboard, StyleSheet } from 'react-native';
 import Animated, {
   Easing,
   useAnimatedStyle,
@@ -28,6 +28,8 @@ export function AuthSuccessOverlay({ visible, title, subtitle }: Props) {
 
   useEffect(() => {
     if (visible) {
+      // Klaviatura overlay ortida qolib ketmasin (native).
+      Keyboard.dismiss();
       progress.value = 0;
       progress.value = withTiming(1, { duration: 320, easing: Easing.out(Easing.cubic) });
     }

@@ -16,8 +16,10 @@ type Props = {
   returnKeyType?: 'done' | 'next';
 };
 
+export type OtpInputRef = ComponentRef<typeof TextInput>;
+
 /** 6 xonali bir martalik kod maydoni (raqamli klaviatura, one-time-code). */
-export const OtpInput = forwardRef<ComponentRef<typeof TextInput>, Props>(function OtpInput(
+export const OtpInput = forwardRef<OtpInputRef, Props>(function OtpInput(
   { testID, label, value, onChangeText, error, onSubmitEditing, returnKeyType = 'done' },
   ref,
 ) {

@@ -12,6 +12,8 @@ import {
  *  - `fadeStyle` — sahifa yuklanganda yumshoq fade-in + yuqoriga siljish;
  *  - `shakeStyle` + `shake()` — xato bo'lganda kartani qisqa chayqatish.
  */
+export type AuthMotion = ReturnType<typeof useAuthMotion>;
+
 export function useAuthMotion() {
   const fade = useSharedValue(0);
   const shakeX = useSharedValue(0);

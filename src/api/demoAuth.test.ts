@@ -44,7 +44,6 @@ test('login: boshqa telefon raqami ham +998XXXXXXXXX ga keltiriladi', () => {
     1000,
   );
   assert.equal(issued.session.user.phone, '+998912345678');
-  assert.equal(issued.session.user.email, undefined);
 });
 
 test('login: 5 marta xatodan keyin 15 daqiqaga bloklanadi', () => {

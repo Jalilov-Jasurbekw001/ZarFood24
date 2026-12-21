@@ -60,7 +60,7 @@ export const t = {
     forgotSubtitle: 'Telefon raqamingizni kiriting. Tasdiqlash kodini yuboramiz.',
     forgotSend: 'Kod yuborish',
     resetTitle: 'Yangi parol',
-    resetSubtitle: '{target} manziliga kod yubordik. Kodni kiriting va yangi parol tanlang.',
+    resetSubtitle: '{target} raqamiga kod yubordik. Kodni kiriting va yangi parol tanlang.',
     newPasswordLabel: 'Yangi parol',
     confirmPasswordLabel: 'Parolni tasdiqlang',
     resetSubmit: 'Parolni yangilash',

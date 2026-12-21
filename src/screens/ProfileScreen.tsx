@@ -204,7 +204,7 @@ export function ProfileScreen() {
     name.trim().length > 0 ? name.trim() : authName.length > 0 ? authName : t('profile.guestName');
   const hasName = name.trim().length > 0 || authName.length > 0;
   const initial = hasName ? displayName.charAt(0).toUpperCase() : t('profile.defaultInitial');
-  const accountIdentifier = authUser?.phone ?? authUser?.email ?? '';
+  const accountIdentifier = authUser?.phone ?? '';
   const secondaryLine =
     accountIdentifier || (phoneDigitCount(phone) >= 9 ? phone : t('profile.phoneMissing'));
 
