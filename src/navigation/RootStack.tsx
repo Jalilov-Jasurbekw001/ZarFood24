@@ -6,6 +6,8 @@ import { View } from 'react-native';
 import { AmbientBackground } from '../components/AmbientBackground';
 import { CheckoutScreen } from '../screens/CheckoutScreen';
 import { ConfirmationScreen } from '../screens/ConfirmationScreen';
+import { ForgotPasswordScreen } from '../screens/ForgotPasswordScreen';
+import { LoginScreen } from '../screens/LoginScreen';
 import { PaymentScreen } from '../screens/PaymentScreen';
 import { OnboardingScreen } from '../screens/OnboardingScreen';
 import { RestaurantsScreen } from '../screens/RestaurantsScreen';
@@ -63,6 +65,16 @@ export function RootStack() {
       }}
     >
       <Stack.Screen name="Onboarding" component={OnboardingScreen} options={{ animation: 'fade' }} />
+      <Stack.Screen
+        name="Login"
+        component={withScreenBackground(LoginScreen)}
+        options={{ animation: 'fade_from_bottom' }}
+      />
+      <Stack.Screen
+        name="ForgotPassword"
+        component={withScreenBackground(ForgotPasswordScreen)}
+        options={{ animation: 'slide_from_right' }}
+      />
       <Stack.Screen name="Tabs" component={withScreenBackground(RootTabs)} />
       <Stack.Screen name="Restaurant" component={withScreenBackground(RestaurantScreen)} />
       <Stack.Screen

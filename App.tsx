@@ -32,6 +32,7 @@ import { ThemeProvider, useTheme } from './src/theme/ThemeContext';
 import { ErrorBoundary } from './src/components/ErrorBoundary';
 import { WebAlertHost } from './src/components/WebAlertHost';
 import { RootStack } from './src/navigation/RootStack';
+import { useAuthStore } from './src/store/auth';
 import { useOnboardingStore } from './src/store/onboarding';
 
 function NavigationRoot() {
@@ -65,6 +66,7 @@ export default function App() {
   // Onboarding holati diskdan o'qilmaguncha kutamiz — aks holda har ochilishda
   // splash bir zum ko'rinib ketadi.
   const hydrated = useOnboardingStore((state) => state.hydrated);
+  const authHydrated = useAuthStore((state) => state.hydrated);
   const [fontsLoaded, fontError] = useFonts({
     Inter_400Regular,
     Inter_500Medium,
@@ -86,8 +88,14 @@ export default function App() {
     }
   }, [ready]);
 
+  // Sessiyani tiklash (httpOnly cookie orqali refresh) splash'ni kutdirmaydi —
+  // foydalanuvchi darhol ilovadan foydalana boshlaydi.
+  useEffect(() => {
+    if (ready && authHydrated) void useAuthStore.getState().restore();
+  }, [ready, authHydrated]);
+
   if (!ready) {
-    // SplashScreen.preventAutoHideAsync sabab native splash ko'rinishda qoladi.
+    // SplashScreen.preventAutoHideAsync sabab native splash ko'rinishida qoladi.
     return null;
   }
 

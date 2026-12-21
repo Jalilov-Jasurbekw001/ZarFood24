@@ -16,6 +16,7 @@ type Props = {
   disabled?: boolean;
   loading?: boolean;
   className?: string;
+  testID?: string;
 };
 
 const HEIGHT: Record<Size, number> = { md: 48, lg: 56 };
@@ -40,6 +41,7 @@ export function Button({
   disabled = false,
   loading = false,
   className,
+  testID,
 }: Props) {
   const { colors, glass } = useTheme();
   const primary = variant === 'primary';
@@ -65,6 +67,7 @@ export function Button({
       }}
     >
       <Pressable
+        testID={testID}
         onPress={onPress}
         disabled={inactive}
         accessibilityRole="button"

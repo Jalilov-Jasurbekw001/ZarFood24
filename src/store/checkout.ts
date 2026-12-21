@@ -49,21 +49,5 @@ export const useCheckoutStore = create<CheckoutState>()(
   ),
 );
 
-/** Telefon maydonidagi 9 xonali raqamlar soni. */
-export function phoneDigitCount(phone: string): number {
-  const digits = phone.replace(/\D/g, '');
-  return digits.startsWith('998') ? digits.length - 3 : digits.length;
-}
-
-/** "+998 90 123 45 67" ko'rinishida formatlaydi. */
-export function formatPhoneInput(raw: string): string {
-  const digits = raw.replace(/\D/g, '').replace(/^998/, '').slice(0, 9);
-  if (digits.length === 0) return '+998 ';
-  const parts = [
-    digits.slice(0, 2),
-    digits.slice(2, 5),
-    digits.slice(5, 7),
-    digits.slice(7, 9),
-  ].filter((part) => part.length > 0);
-  return `+998 ${parts.join(' ')}`;
-}
+// Telefon yordamchilari sof modulda — mavjud importlar buzilmasin.
+export { formatPhoneInput, phoneDigitCount } from '../lib/phone';

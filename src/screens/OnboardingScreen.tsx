@@ -37,12 +37,18 @@ export function OnboardingScreen({ navigation }: Props) {
   );
   const artWidth = Math.round(artHeight / ART_RATIO);
 
-  /** Ikkala tugma ham ilovaning asosiy qismiga (Tabs) o'tadi. */
+  /** "Boshlash" — mehmon sifatida ilovaning asosiy qismiga (Tabs) o'tadi. */
   const enterApp = () => {
     light();
     // Keyingi ochilishda to'g'ridan-to'g'ri Asosiy ekran chiqadi.
     useOnboardingStore.getState().complete();
     navigation.replace('Tabs');
+  };
+
+  /** "Kirish" — login ekraniga o'tadi (muvaffaqiyatli kirishda u Tabs'ga o'tadi). */
+  const openLogin = () => {
+    light();
+    navigation.navigate('Login');
   };
 
   return (
@@ -150,7 +156,7 @@ export function OnboardingScreen({ navigation }: Props) {
               </View>
 
               <Pressable
-                onPress={enterApp}
+                onPress={openLogin}
                 accessibilityRole="button"
                 accessibilityLabel={t('onboarding.login')}
                 hitSlop={8}

@@ -27,6 +27,7 @@ import { SectionCard } from '../components/SectionCard';
 import { alert } from '../lib/alert';
 import { light } from '../lib/haptics';
 import type { RootStackParamList, TabParamList } from '../navigation/types';
+import { useAuthStore } from '../store/auth';
 import { formatPhoneInput, phoneDigitCount, useCheckoutStore } from '../store/checkout';
 import { useLocaleStore } from '../store/locale';
 import { useOrdersStore } from '../store/orders';
@@ -110,6 +111,8 @@ export function ProfileScreen() {
   const setAddress = useCheckoutStore((state) => state.setAddress);
   const setPayMethod = useCheckoutStore((state) => state.setPayMethod);
   const ordersCount = useOrdersStore((state) => state.orders.length);
+  const authUser = useAuthStore((state) => state.user);
+  const logout = useAuthStore((state) => state.logout);
 
   const [profileOpen, setProfileOpen] = useState(false);
   const [addressOpen, setAddressOpen] = useState(false);
@@ -188,9 +191,22 @@ export function ProfileScreen() {
     ]);
   };
 
-  const displayName = name.trim().length > 0 ? name.trim() : t('profile.guestName');
-  const initial =
-    name.trim().length > 0 ? name.trim().charAt(0).toUpperCase() : t('profile.defaultInitial');
+  const confirmLogout = () => {
+    light();
+    alert(t('auth.logoutConfirmTitle'), t('auth.logoutConfirmText'), [
+      { text: t('common.cancel'), style: 'cancel' },
+      { text: t('auth.logout'), style: 'destructive', onPress: () => void logout() },
+    ]);
+  };
+
+  const authName = authUser?.name?.trim() ?? '';
+  const displayName =
+    name.trim().length > 0 ? name.trim() : authName.length > 0 ? authName : t('profile.guestName');
+  const hasName = name.trim().length > 0 || authName.length > 0;
+  const initial = hasName ? displayName.charAt(0).toUpperCase() : t('profile.defaultInitial');
+  const accountIdentifier = authUser?.phone ?? authUser?.email ?? '';
+  const secondaryLine =
+    accountIdentifier || (phoneDigitCount(phone) >= 9 ? phone : t('profile.phoneMissing'));
 
   return (
     <View className="flex-1">
@@ -214,7 +230,7 @@ export function ProfileScreen() {
                 {displayName}
               </Text>
               <Text numberOfLines={1} className="mt-[2px] text-[13px] text-muted">
-                {phoneDigitCount(phone) >= 9 ? phone : t('profile.phoneMissing')}
+                {secondaryLine}
               </Text>
             </View>
             <Pressable
@@ -246,6 +262,33 @@ export function ProfileScreen() {
         </SectionCard>
 
         <SectionCard title={t('profile.settings')} className="mt-[12px]">
+          {authUser ? (
+            <>
+              <ListRow
+                icon="person-circle-outline"
+                label={t('auth.accountLabel')}
+                value={accountIdentifier}
+                chevron={false}
+              />
+              <Divider />
+              <ListRow
+                icon="log-out-outline"
+                label={t('auth.logout')}
+                danger
+                onPress={confirmLogout}
+              />
+              <Divider />
+            </>
+          ) : (
+            <>
+              <ListRow
+                icon="log-in-outline"
+                label={t('auth.login')}
+                onPress={() => navigation.navigate('Login')}
+              />
+              <Divider />
+            </>
+          )}
           <ListRow
             icon="card-outline"
             label={t('profile.payMethod')}
