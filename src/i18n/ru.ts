@@ -25,7 +25,6 @@ export const ru: typeof uz = {
     logout: 'Выйти',
     logoutConfirmTitle: 'Выход из аккаунта',
     logoutConfirmText: 'Выйти из аккаунта?',
-    accountLabel: 'Аккаунт',
     passwordMethod: 'Пароль',
     otpMethod: 'OTP-код',
     identifierLabelPhone: 'Номер телефона',
@@ -349,6 +348,8 @@ export const ru: typeof uz = {
   },
   profile: {
     guestName: 'Гость',
+    userName: 'Пользователь',
+    guestHint: 'Заказы и адреса сохранятся в аккаунте.',
     defaultInitial: 'Г',
     edit: 'Изменить',
     editTitle: 'Редактировать профиль',

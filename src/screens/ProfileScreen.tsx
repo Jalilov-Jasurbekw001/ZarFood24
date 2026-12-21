@@ -22,6 +22,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Button } from '../components/Button';
 import { GlassCard, GlassContainer, ModalScope } from '../components/GlassContainer';
 import { ListRow } from '../components/ListRow';
+import { PressableScale } from '../components/PressableScale';
 import { ThemeToggle } from '../components/ThemeToggle';
 import { SectionCard } from '../components/SectionCard';
 import { alert } from '../lib/alert';
@@ -201,12 +202,16 @@ export function ProfileScreen() {
 
   const authName = authUser?.name?.trim() ?? '';
   const displayName =
-    name.trim().length > 0 ? name.trim() : authName.length > 0 ? authName : t('profile.guestName');
+    name.trim().length > 0
+      ? name.trim()
+      : authName.length > 0
+        ? authName
+        : t(authUser ? 'profile.userName' : 'profile.guestName');
   const hasName = name.trim().length > 0 || authName.length > 0;
   const initial = hasName ? displayName.charAt(0).toUpperCase() : t('profile.defaultInitial');
-  const accountIdentifier = authUser?.phone ?? '';
+  const accountPhone = authUser?.phone ? formatPhoneInput(authUser.phone) : '';
   const secondaryLine =
-    accountIdentifier || (phoneDigitCount(phone) >= 9 ? phone : t('profile.phoneMissing'));
+    accountPhone || (phoneDigitCount(phone) >= 9 ? formatPhoneInput(phone) : t('profile.phoneMissing'));
 
   return (
     <View className="flex-1">
@@ -226,23 +231,49 @@ export function ProfileScreen() {
               <Text className="font-bold text-[20px] text-ink">{initial}</Text>
             </View>
             <View className="ml-[12px] mr-[8px] flex-1">
-              <Text numberOfLines={1} className="font-semibold text-[17px] text-ink">
-                {displayName}
-              </Text>
+              <View className="flex-row items-center">
+                <Text numberOfLines={1} className="shrink font-semibold text-[18px] text-ink">
+                  {displayName}
+                </Text>
+                {!authUser && hasName ? (
+                  <View className="ml-[8px] rounded-pill bg-brand-soft px-[8px] py-[2px]">
+                    <Text
+                      className="font-semibold text-[11px]"
+                      style={{ color: colors.brandInk }}
+                    >
+                      {t('profile.guestName')}
+                    </Text>
+                  </View>
+                ) : null}
+              </View>
               <Text numberOfLines={1} className="mt-[2px] text-[13px] text-muted">
                 {secondaryLine}
               </Text>
             </View>
-            <Pressable
+            <PressableScale
               onPress={openProfile}
-              accessibilityRole="button"
               accessibilityLabel={t('profile.edit')}
               hitSlop={4}
               className="h-[40px] w-[40px] items-center justify-center rounded-pill bg-brand-soft"
             >
               <Ionicons name="pencil" size={16} color={colors.brandInk} />
-            </Pressable>
+            </PressableScale>
           </View>
+          <View className="my-[14px] h-[1px] bg-line" />
+          {authUser ? (
+            <Button label={t('auth.logout')} variant="danger" onPress={confirmLogout} />
+          ) : (
+            <>
+              <Text className="mb-[12px] text-[13px] leading-[18px] text-muted">
+                {t('profile.guestHint')}
+              </Text>
+              <Button
+                label={t('auth.login')}
+                onPress={() => navigation.navigate('Login')}
+                testID="profile-login"
+              />
+            </>
+          )}
         </GlassCard>
 
         <SectionCard title={t('profile.ordersSection')} className="mt-[12px]">
@@ -262,33 +293,6 @@ export function ProfileScreen() {
         </SectionCard>
 
         <SectionCard title={t('profile.settings')} className="mt-[12px]">
-          {authUser ? (
-            <>
-              <ListRow
-                icon="person-circle-outline"
-                label={t('auth.accountLabel')}
-                value={accountIdentifier}
-                chevron={false}
-              />
-              <Divider />
-              <ListRow
-                icon="log-out-outline"
-                label={t('auth.logout')}
-                danger
-                onPress={confirmLogout}
-              />
-              <Divider />
-            </>
-          ) : (
-            <>
-              <ListRow
-                icon="log-in-outline"
-                label={t('auth.login')}
-                onPress={() => navigation.navigate('Login')}
-              />
-              <Divider />
-            </>
-          )}
           <ListRow
             icon="card-outline"
             label={t('profile.payMethod')}

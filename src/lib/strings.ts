@@ -28,7 +28,6 @@ export const t = {
     logout: 'Chiqish',
     logoutConfirmTitle: 'Hisobdan chiqish',
     logoutConfirmText: 'Hisobdan chiqmoqchimisiz?',
-    accountLabel: 'Hisob',
     passwordMethod: 'Parol',
     otpMethod: 'OTP kod',
     identifierLabelPhone: 'Telefon raqami',
@@ -358,6 +357,8 @@ export const t = {
   },
   profile: {
     guestName: 'Mehmon',
+    userName: 'Foydalanuvchi',
+    guestHint: 'Buyurtmalar va manzillar hisobingizda saqlanadi.',
     defaultInitial: 'M',
     edit: 'Tahrirlash',
     editTitle: 'Profilni tahrirlash',
