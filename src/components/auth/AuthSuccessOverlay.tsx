@@ -1,6 +1,7 @@
 import { Ionicons } from '@expo/vector-icons';
+import { LinearGradient } from 'expo-linear-gradient';
 import { useEffect } from 'react';
-import { Keyboard, StyleSheet } from 'react-native';
+import { Keyboard, StyleSheet, View } from 'react-native';
 import Animated, {
   Easing,
   useAnimatedStyle,
@@ -8,21 +9,25 @@ import Animated, {
   withTiming,
 } from 'react-native-reanimated';
 
+import { festive } from '../../theme/festive';
 import { useTheme } from '../../theme/ThemeContext';
 import { RADIUS } from '../../theme/tokens';
 import { Text } from '../Text';
+import { ConfettiBurst } from './ConfettiBurst';
 
 type Props = {
   visible: boolean;
   title: string;
   subtitle?: string;
+  /** Yangi yil: oltin belgi va kichik konfetti. */
+  festive?: boolean;
 };
 
 /**
  * Muvaffaqiyatli kirishda silliq o'tish: fon xiralashadi, markazda
  * belgi masshtab bilan chiqadi. Ekran 700ms dan keyin Tabs'ga o'tadi.
  */
-export function AuthSuccessOverlay({ visible, title, subtitle }: Props) {
+export function AuthSuccessOverlay({ visible, title, subtitle, festive: isFestive = false }: Props) {
   const { colors, glass } = useTheme();
   const progress = useSharedValue(0);
 
@@ -59,17 +64,30 @@ export function AuthSuccessOverlay({ visible, title, subtitle }: Props) {
           styles.card,
           cardStyle,
           {
-            backgroundColor: colors.surface,
-            borderColor: colors.line,
+            backgroundColor: isFestive ? 'rgba(11, 19, 46, 0.94)' : colors.surface,
+            borderColor: isFestive ? 'rgba(245, 196, 81, 0.38)' : colors.line,
             shadowColor: glass.shadowColor,
           },
         ]}
       >
-        <Animated.View
-          style={[styles.badge, { backgroundColor: colors.good }]}
-        >
-          <Ionicons name="checkmark" size={34} color={colors.white} />
-        </Animated.View>
+        <View style={styles.badgeWrap}>
+          <ConfettiBurst visible={visible} />
+          {isFestive ? (
+            <View style={[styles.badge, styles.badgeFestive]}>
+              <LinearGradient
+                colors={[festive.goldLight, festive.gold, festive.goldDeep]}
+                start={{ x: 0, y: 0 }}
+                end={{ x: 1, y: 1 }}
+                style={StyleSheet.absoluteFill}
+              />
+              <Ionicons name="checkmark" size={34} color={festive.goldInk} />
+            </View>
+          ) : (
+            <Animated.View style={[styles.badge, { backgroundColor: colors.good }]}>
+              <Ionicons name="checkmark" size={34} color={colors.white} />
+            </Animated.View>
+          )}
+        </View>
         <Text className="mt-[14px] text-center font-bold text-[19px] text-ink">
           {title}
         </Text>
@@ -108,5 +126,14 @@ const styles = StyleSheet.create({
     borderRadius: 999,
     alignItems: 'center',
     justifyContent: 'center',
+  },
+  badgeWrap: {
+    width: 68,
+    height: 68,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  badgeFestive: {
+    overflow: 'hidden',
   },
 });

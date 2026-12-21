@@ -2,6 +2,7 @@ import { useCallback, useEffect } from 'react';
 import {
   Easing,
   useAnimatedStyle,
+  useReducedMotion,
   useSharedValue,
   withSequence,
   withTiming,
@@ -15,12 +16,17 @@ import {
 export type AuthMotion = ReturnType<typeof useAuthMotion>;
 
 export function useAuthMotion() {
+  const reduceMotion = useReducedMotion();
   const fade = useSharedValue(0);
   const shakeX = useSharedValue(0);
 
   useEffect(() => {
+    if (reduceMotion) {
+      fade.set(1);
+      return;
+    }
     fade.set(withTiming(1, { duration: 420, easing: Easing.out(Easing.cubic) }));
-  }, [fade]);
+  }, [fade, reduceMotion]);
 
   const fadeStyle = useAnimatedStyle(() => ({
     opacity: fade.value,
@@ -32,6 +38,7 @@ export function useAuthMotion() {
   }));
 
   const shake = useCallback(() => {
+    if (reduceMotion) return;
     shakeX.set(
       withSequence(
         withTiming(-8, { duration: 55 }),
@@ -41,7 +48,7 @@ export function useAuthMotion() {
         withTiming(0, { duration: 70 }),
       ),
     );
-  }, [shakeX]);
+  }, [shakeX, reduceMotion]);
 
   return { fadeStyle, shakeStyle, shake };
 }

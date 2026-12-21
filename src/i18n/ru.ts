@@ -19,6 +19,8 @@ export const ru: typeof uz = {
   },
   auth: {
     title: 'Добро пожаловать',
+    newYearBadge: 'Новый год',
+    newYearGreeting: 'С Новым годом!',
     subtitle: 'Войдите в аккаунт и заказывайте.',
     back: 'Назад',
     login: 'Войти',

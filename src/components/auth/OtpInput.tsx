@@ -1,6 +1,6 @@
 import { Ionicons } from '@expo/vector-icons';
 import { forwardRef, useState, type ComponentRef } from 'react';
-import { StyleSheet, TextInput, View } from 'react-native';
+import { Platform, StyleSheet, TextInput, View, type TextStyle } from 'react-native';
 
 import { useTheme } from '../../theme/ThemeContext';
 import { RADIUS } from '../../theme/tokens';
@@ -17,6 +17,9 @@ type Props = {
 };
 
 export type OtpInputRef = ComponentRef<typeof TextInput>;
+
+/** Web'da brauzerning qora focus ramkasi o'rniga maydonning o'z oltin ramkasi ishlaydi. */
+const webFocusReset = Platform.OS === 'web' ? ({ outlineStyle: 'none' } as unknown as TextStyle) : null;
 
 /** 6 xonali bir martalik kod maydoni (raqamli klaviatura, one-time-code). */
 export const OtpInput = forwardRef<OtpInputRef, Props>(function OtpInput(
@@ -68,7 +71,7 @@ export const OtpInput = forwardRef<OtpInputRef, Props>(function OtpInput(
           placeholder="••••••"
           placeholderTextColor={colors.muted}
           className="text-center font-semibold text-ink"
-          style={styles.input}
+          style={[styles.input, webFocusReset]}
         />
       </View>
       {hasError ? (

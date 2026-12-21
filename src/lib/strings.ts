@@ -22,6 +22,8 @@ export const t = {
   /** Login, OTP, parolni tiklash. */
   auth: {
     title: 'Xush kelibsiz',
+    newYearBadge: 'Yangi yil bayrami',
+    newYearGreeting: "Yangi yil muborak bo\u2019lsin!",
     subtitle: 'Hisobingizga kiring va buyurtma bering.',
     back: 'Orqaga',
     login: 'Kirish',

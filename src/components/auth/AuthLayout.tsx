@@ -1,6 +1,6 @@
 import { Ionicons } from '@expo/vector-icons';
 import { LinearGradient } from 'expo-linear-gradient';
-import type { ReactNode } from 'react';
+import { useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
   KeyboardAvoidingView,
@@ -25,6 +25,10 @@ type LayoutProps = {
   onBack: () => void;
   backTestID?: string;
   showLogo?: boolean;
+  /** Bayramona (yangi yil) ko'rinish: oltin sarlavha va orqaga tugma fokusi. */
+  festive?: boolean;
+  /** Sarlavha ustidagi kichik bayramona yorliq. */
+  badge?: string;
   title?: string;
   subtitle?: string;
   children: ReactNode;
@@ -40,6 +44,8 @@ export function AuthLayout({
   onBack,
   backTestID,
   showLogo = false,
+  festive = false,
+  badge,
   title,
   subtitle,
   children,
@@ -48,6 +54,7 @@ export function AuthLayout({
   const { colors, glass } = useTheme();
   const insets = useSafeAreaInsets();
   const hasHeader = showLogo || Boolean(title) || Boolean(subtitle);
+  const [backFocused, setBackFocused] = useState(false);
 
   return (
     <KeyboardAvoidingView
@@ -72,12 +79,17 @@ export function AuthLayout({
             <Pressable
               testID={backTestID}
               onPress={onBack}
+              onFocus={() => setBackFocused(true)}
+              onBlur={() => setBackFocused(false)}
               accessibilityRole="button"
               accessibilityLabel={t('auth.back')}
               hitSlop={8}
               style={[
                 styles.iconButton,
-                { backgroundColor: glass.bg, borderColor: glass.border },
+                {
+                  backgroundColor: glass.bg,
+                  borderColor: backFocused ? colors.brand : glass.border,
+                },
               ]}
             >
               <Ionicons name="chevron-back" size={22} color={colors.ink} />
@@ -88,7 +100,12 @@ export function AuthLayout({
             <View className="items-center">
               {showLogo ? (
                 <View className="flex-row items-center">
-                  <View style={styles.logoShadow}>
+                  <View
+                    style={[
+                      styles.logoShadow,
+                      { backgroundColor: colors.brand, shadowColor: colors.brand },
+                    ]}
+                  >
                     <LinearGradient
                       colors={[colors.brand, colors.brandDeep]}
                       start={{ x: 0, y: 0 }}
@@ -104,6 +121,25 @@ export function AuthLayout({
                 </View>
               ) : null}
 
+              {badge ? (
+                <View
+                  className="mt-[12px] flex-row items-center rounded-pill px-[10px] py-[5px]"
+                  style={{
+                    backgroundColor: glass.accentBg,
+                    borderWidth: 1,
+                    borderColor: glass.accentBorder,
+                  }}
+                >
+                  <Ionicons name="sparkles" size={12} color={colors.brandInk} />
+                  <Text
+                    className="ml-[6px] font-semibold text-[11px] tracking-[0.8px]"
+                    style={{ color: colors.brandInk }}
+                  >
+                    {badge}
+                  </Text>
+                </View>
+              ) : null}
+
               {title ? (
                 <Text
                   className={
@@ -111,6 +147,7 @@ export function AuthLayout({
                       ? 'mt-[14px] text-center font-bold text-[26px] tracking-[-0.6px] text-ink'
                       : 'text-center font-bold text-[24px] tracking-[-0.5px] text-ink'
                   }
+                  style={festive ? styles.festiveTitle : undefined}
                 >
                   {title}
                 </Text>
@@ -180,12 +217,16 @@ const styles = StyleSheet.create({
     width: 48,
     height: 48,
     borderRadius: 15,
-    backgroundColor: '#FF7A00',
-    shadowColor: '#FF7A00',
     shadowOpacity: 0.4,
     shadowRadius: 14,
     shadowOffset: { width: 0, height: 8 },
     elevation: 8,
+  },
+  festiveTitle: {
+    color: '#FBE3A1',
+    textShadowColor: 'rgba(245, 196, 81, 0.45)',
+    textShadowRadius: 14,
+    textShadowOffset: { width: 0, height: 0 },
   },
   logo: {
     flex: 1,

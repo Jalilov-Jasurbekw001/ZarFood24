@@ -1,6 +1,7 @@
 import { Ionicons } from '@expo/vector-icons';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
-import { useEffect, useRef, useState } from 'react';
+import { StatusBar } from 'expo-status-bar';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Pressable, View } from 'react-native';
 
@@ -14,24 +15,28 @@ import {
   type FieldErrors,
 } from '../auth/validation';
 import { AuthErrorBanner } from '../components/auth/AuthErrorBanner';
-import { AuthCard, AuthLayout } from '../components/auth/AuthLayout';
+import { AuthLayout } from '../components/auth/AuthLayout';
 import { AuthSuccessOverlay } from '../components/auth/AuthSuccessOverlay';
 import { AuthTextField, type AuthTextInputRef } from '../components/auth/AuthTextField';
 import { DemoNote } from '../components/auth/DemoNote';
+import { FestiveButton } from '../components/auth/FestiveButton';
+import { LoginCard } from '../components/auth/LoginCard';
+import { NewYearBackdrop } from '../components/auth/NewYearBackdrop';
 import { OtpHelper } from '../components/auth/OtpHelper';
 import { OtpInput, type OtpInputRef } from '../components/auth/OtpInput';
 import { OtpTargetBox } from '../components/auth/OtpTargetBox';
 import { PasswordVisibilityButton } from '../components/auth/PasswordVisibilityButton';
 import { useAuthMotion } from '../components/auth/useAuthMotion';
 import { useStepBack } from '../components/auth/useStepBack';
-import { Button } from '../components/Button';
 import { Text } from '../components/Text';
 import { error as errorHaptic, light, success as successHaptic } from '../lib/haptics';
 import { formatPhoneInput, phoneDigitCount } from '../lib/phone';
 import type { RootStackParamList } from '../navigation/types';
 import { useAuthStore } from '../store/auth';
 import { useOnboardingStore } from '../store/onboarding';
-import { useTheme } from '../theme/ThemeContext';
+import { festiveGlass, festiveTokens } from '../theme/festive';
+import { ThemeContext, themeVars, useTheme } from '../theme/ThemeContext';
+import type { ThemeContextValue } from '../theme/types';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'Login'>;
 
@@ -42,7 +47,13 @@ const SUCCESS_NAVIGATION_DELAY_MS = 750;
 
 export function LoginScreen({ navigation }: Props) {
   const { t } = useTranslation();
-  const { colors } = useTheme();
+  const appTheme = useTheme();
+  // Yangi yil palitrasi: faqat login ekranida global theme ustidan qo'llanadi.
+  const colors = festiveTokens;
+  const festiveTheme = useMemo<ThemeContextValue>(
+    () => ({ ...appTheme, mode: 'dark', resolved: 'dark', colors: festiveTokens, glass: festiveGlass }),
+    [appTheme],
+  );
   const motion = useAuthMotion();
 
   const login = useAuthStore((state) => state.login);
@@ -67,6 +78,7 @@ export function LoginScreen({ navigation }: Props) {
   const [errorInfo, setErrorInfo] = useState<ReturnType<typeof describeAuthError> | null>(null);
   const [busy, setBusy] = useState<Busy>('idle');
   const [success, setSuccess] = useState(false);
+  const [focusedControl, setFocusedControl] = useState<string | null>(null);
 
   const identifierRef = useRef<AuthTextInputRef>(null);
   const passwordRef = useRef<AuthTextInputRef>(null);
@@ -299,16 +311,21 @@ export function LoginScreen({ navigation }: Props) {
   const showOtpField = method === 'otp' && otpStep === 'code';
 
   return (
-    <>
-      <AuthLayout
-        motion={motion}
-        onBack={goBack}
-        backTestID="login-back"
-        showLogo
-        title={t('auth.title')}
-        subtitle={t('auth.subtitle')}
-      >
-        <AuthCard motion={motion}>
+    <ThemeContext.Provider value={festiveTheme}>
+      <View className="flex-1" style={themeVars(festiveTokens)}>
+        <StatusBar style="light" />
+        <NewYearBackdrop dark={appTheme.resolved === 'dark'} />
+        <AuthLayout
+          motion={motion}
+          onBack={goBack}
+          backTestID="login-back"
+          showLogo
+          festive
+          badge={t('auth.newYearBadge')}
+          title={t('auth.newYearGreeting')}
+          subtitle={t('auth.subtitle')}
+        >
+        <LoginCard motion={motion}>
           <View
             className="mb-[18px] flex-row rounded-pill p-[4px]"
             accessibilityRole="tablist"
@@ -326,6 +343,8 @@ export function LoginScreen({ navigation }: Props) {
                   key={item}
                   testID={`login-method-${item}`}
                   onPress={() => switchMethod(item)}
+                  onFocus={() => setFocusedControl(`method-${item}`)}
+                  onBlur={() => setFocusedControl(null)}
                   accessibilityRole="tab"
                   accessibilityState={{ selected: active }}
                   aria-selected={active}
@@ -333,12 +352,15 @@ export function LoginScreen({ navigation }: Props) {
                   className="flex-1 items-center justify-center rounded-pill"
                   style={{
                     minHeight: 40,
-                    backgroundColor: active ? colors.surface : 'transparent',
+                    borderWidth: 1,
+                    borderColor:
+                      focusedControl === `method-${item}` ? colors.brand : 'transparent',
+                    backgroundColor: active ? colors.brandSoft : 'transparent',
                   }}
                 >
                   <Text
                     className="text-[13px] font-semibold"
-                    style={{ color: active ? colors.ink : colors.muted }}
+                    style={{ color: active ? colors.brandInk : colors.muted }}
                   >
                     {label}
                   </Text>
@@ -404,11 +426,19 @@ export function LoginScreen({ navigation }: Props) {
                   <Pressable
                     testID="login-forgot"
                     onPress={openForgot}
+                    onFocus={() => setFocusedControl('forgot')}
+                    onBlur={() => setFocusedControl(null)}
                     accessibilityRole="button"
                     accessibilityLabel={t('auth.forgot')}
                     hitSlop={8}
                   >
-                    <Text className="text-[12px] font-semibold" style={{ color: colors.brandInk }}>
+                    <Text
+                      className="text-[12px] font-semibold"
+                      style={{
+                        color: colors.brandInk,
+                        textDecorationLine: focusedControl === 'forgot' ? 'underline' : 'none',
+                      }}
+                    >
                       {t('auth.forgot')}
                     </Text>
                   </Pressable>
@@ -455,6 +485,8 @@ export function LoginScreen({ navigation }: Props) {
           <Pressable
             testID="login-remember"
             onPress={() => setRemember((value) => !value)}
+            onFocus={() => setFocusedControl('remember')}
+            onBlur={() => setFocusedControl(null)}
             accessibilityRole="checkbox"
             accessibilityState={{ checked: remember }}
             aria-checked={remember}
@@ -468,7 +500,11 @@ export function LoginScreen({ navigation }: Props) {
                 height: 22,
                 borderRadius: 7,
                 borderWidth: 2,
-                borderColor: remember ? colors.brand : colors.line,
+                borderColor: remember
+                  ? colors.brand
+                  : focusedControl === 'remember'
+                    ? colors.brandInk
+                    : colors.line,
                 backgroundColor: remember ? colors.brand : 'transparent',
                 alignItems: 'center',
                 justifyContent: 'center',
@@ -483,7 +519,7 @@ export function LoginScreen({ navigation }: Props) {
 
           <AuthErrorBanner testID="login-banner" message={bannerMessage} />
 
-          <Button
+          <FestiveButton
             testID={
               method === 'password'
                 ? 'login-submit'
@@ -492,7 +528,6 @@ export function LoginScreen({ navigation }: Props) {
                   : 'login-otp-verify'
             }
             label={primaryLabel}
-            size="lg"
             loading={primaryLoading}
             disabled={primaryDisabled}
             onPress={() => {
@@ -504,19 +539,27 @@ export function LoginScreen({ navigation }: Props) {
           />
 
           <DemoNote />
-        </AuthCard>
+        </LoginCard>
 
         <View className="mt-[18px] flex-row items-center justify-center">
           <Text className="text-[13px] text-muted">{t('auth.noAccount')}</Text>
           <Pressable
             testID="login-register"
             onPress={openRegister}
+            onFocus={() => setFocusedControl('register')}
+            onBlur={() => setFocusedControl(null)}
             accessibilityRole="button"
             accessibilityLabel={t('auth.register')}
             hitSlop={8}
             className="ml-[6px] py-[2px]"
           >
-            <Text className="text-[13px] font-semibold" style={{ color: colors.brandInk }}>
+            <Text
+              className="text-[13px] font-semibold"
+              style={{
+                color: colors.brandInk,
+                textDecorationLine: focusedControl === 'register' ? 'underline' : 'none',
+              }}
+            >
               {t('auth.register')}
             </Text>
           </Pressable>
@@ -525,20 +568,29 @@ export function LoginScreen({ navigation }: Props) {
         <Pressable
           testID="login-guest"
           onPress={continueAsGuest}
+          onFocus={() => setFocusedControl('guest')}
+          onBlur={() => setFocusedControl(null)}
           accessibilityRole="button"
           accessibilityLabel={t('auth.continueGuest')}
           hitSlop={8}
           className="mt-[12px] items-center py-[4px]"
         >
-          <Text className="text-[12px] font-medium text-muted">{t('auth.continueGuest')}</Text>
+          <Text
+            className="text-[12px] font-medium text-muted"
+            style={{ textDecorationLine: focusedControl === 'guest' ? 'underline' : 'none' }}
+          >
+            {t('auth.continueGuest')}
+          </Text>
         </Pressable>
-      </AuthLayout>
+        </AuthLayout>
 
-      <AuthSuccessOverlay
-        visible={success}
-        title={t('auth.successTitle')}
-        subtitle={t('auth.successSubtitle')}
-      />
-    </>
+        <AuthSuccessOverlay
+          visible={success}
+          festive
+          title={t('auth.successTitle')}
+          subtitle={t('auth.successSubtitle')}
+        />
+      </View>
+    </ThemeContext.Provider>
   );
 }

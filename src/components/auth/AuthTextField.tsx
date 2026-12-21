@@ -1,6 +1,6 @@
 import { Ionicons } from '@expo/vector-icons';
 import { forwardRef, useEffect, useState, type ComponentRef, type ReactNode } from 'react';
-import { StyleSheet, TextInput, View, type TextInputProps } from 'react-native';
+import { Platform, StyleSheet, TextInput, View, type TextInputProps, type TextStyle } from 'react-native';
 import Animated, {
   interpolate,
   useAnimatedStyle,
@@ -31,6 +31,9 @@ type Props = Omit<TextInputProps, 'style' | 'className'> & {
  *  - fokus: brand chegara + yumshoq halqa (focus ring).
  */
 export type AuthTextInputRef = ComponentRef<typeof TextInput>;
+
+/** Web'da brauzerning qora focus ramkasi o'rniga maydonning o'z oltin ramkasi ishlaydi. */
+const webFocusReset = Platform.OS === 'web' ? ({ outlineStyle: 'none' } as unknown as TextStyle) : null;
 
 export const AuthTextField = forwardRef<AuthTextInputRef, Props>(function AuthTextField(
   {
@@ -128,7 +131,7 @@ export const AuthTextField = forwardRef<AuthTextInputRef, Props>(function AuthTe
           placeholderTextColor="transparent"
           maxFontSizeMultiplier={1.2}
           className="flex-1 text-[15px] text-ink"
-          style={styles.input}
+          style={[styles.input, webFocusReset]}
         />
         {rightSlot}
       </View>
