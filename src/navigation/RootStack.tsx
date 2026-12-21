@@ -8,6 +8,7 @@ import { CheckoutScreen } from '../screens/CheckoutScreen';
 import { ConfirmationScreen } from '../screens/ConfirmationScreen';
 import { ForgotPasswordScreen } from '../screens/ForgotPasswordScreen';
 import { LoginScreen } from '../screens/LoginScreen';
+import { RegisterScreen } from '../screens/RegisterScreen';
 import { PaymentScreen } from '../screens/PaymentScreen';
 import { OnboardingScreen } from '../screens/OnboardingScreen';
 import { RestaurantsScreen } from '../screens/RestaurantsScreen';
@@ -68,6 +69,11 @@ export function RootStack() {
       <Stack.Screen
         name="Login"
         component={withScreenBackground(LoginScreen)}
+        options={{ animation: 'fade_from_bottom' }}
+      />
+      <Stack.Screen
+        name="Register"
+        component={withScreenBackground(RegisterScreen)}
         options={{ animation: 'fade_from_bottom' }}
       />
       <Stack.Screen

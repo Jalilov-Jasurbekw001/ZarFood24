@@ -12,12 +12,13 @@ import {
   TextInput,
   View,
 } from 'react-native';
+import Animated from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { DEMO_OTP_CODE } from '../api/demoAuth';
 import { isDemoAuth } from '../api/authApi';
 import { describeAuthError, formatRetryAfter, toAuthError } from '../auth/errors';
-import type { LoginMethod, IdentifierKind } from '../auth/types';
+import type { LoginMethod } from '../auth/types';
 import {
   identifierFormSchema,
   loginSchema,
@@ -30,6 +31,7 @@ import { AuthErrorBanner } from '../components/auth/AuthErrorBanner';
 import { AuthSuccessOverlay } from '../components/auth/AuthSuccessOverlay';
 import { AuthTextField } from '../components/auth/AuthTextField';
 import { OtpInput } from '../components/auth/OtpInput';
+import { useAuthMotion } from '../components/auth/useAuthMotion';
 import { Button } from '../components/Button';
 import { Text } from '../components/Text';
 import { error as errorHaptic, light, success as successHaptic } from '../lib/haptics';
@@ -49,15 +51,15 @@ const SUCCESS_NAVIGATION_DELAY_MS = 750;
 
 export function LoginScreen({ navigation }: Props) {
   const { t } = useTranslation();
-  const { colors, glass } = useTheme();
+  const { colors, glass, resolved } = useTheme();
   const insets = useSafeAreaInsets();
+  const { fadeStyle, shakeStyle, shake } = useAuthMotion();
 
   const login = useAuthStore((state) => state.login);
   const requestOtp = useAuthStore((state) => state.requestOtp);
   const verifyOtp = useAuthStore((state) => state.verifyOtp);
 
   const [method, setMethod] = useState<LoginMethod>('password');
-  const [kind, setKind] = useState<IdentifierKind>('phone');
   const [identifier, setIdentifier] = useState('');
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
@@ -127,20 +129,12 @@ export function LoginScreen({ navigation }: Props) {
     setErrorInfo(null);
   };
 
-  const handleIdentifierChange = (text: string) => {
-    if (kind === 'phone') {
-      const digits = text.replace(/\D/g, '');
-      setIdentifier(digits.length === 0 ? '' : formatPhoneInput(text));
+  const handlePhoneChange = (text: string) => {
+    if (phoneDigitCount(text) === 0) {
+      setIdentifier('');
     } else {
-      setIdentifier(text.replace(/\s/g, ''));
+      setIdentifier(formatPhoneInput(text));
     }
-    clearFieldError('identifier');
-  };
-
-  const changeKind = (next: IdentifierKind) => {
-    if (next === kind) return;
-    setKind(next);
-    setIdentifier('');
     clearFieldError('identifier');
   };
 
@@ -158,6 +152,7 @@ export function LoginScreen({ navigation }: Props) {
   const handleAuthError = (err: unknown) => {
     const authErr = toAuthError(err);
     errorHaptic();
+    shake();
     if (authErr.code === 'ACCOUNT_LOCKED') {
       const current = Date.now();
       setNow(current);
@@ -190,6 +185,7 @@ export function LoginScreen({ navigation }: Props) {
     if (!parsed.ok) {
       setErrors(parsed.errors);
       errorHaptic();
+      shake();
       return;
     }
     setErrors({});
@@ -212,6 +208,7 @@ export function LoginScreen({ navigation }: Props) {
       if (!parsed.ok) {
         setErrors(parsed.errors);
         errorHaptic();
+        shake();
         return;
       }
       setErrors({});
@@ -245,6 +242,7 @@ export function LoginScreen({ navigation }: Props) {
     if (!parsed.ok) {
       setErrors(parsed.errors);
       errorHaptic();
+      shake();
       return;
     }
     setErrors({});
@@ -273,15 +271,13 @@ export function LoginScreen({ navigation }: Props) {
 
   const openForgot = () => {
     light();
-    const prefilled =
-      kind === 'phone'
-        ? phoneDigitCount(identifier) >= 9
-          ? identifier
-          : undefined
-        : identifier.includes('@')
-          ? identifier
-          : undefined;
+    const prefilled = phoneDigitCount(identifier) >= 9 ? identifier : undefined;
     navigation.navigate('ForgotPassword', prefilled ? { identifier: prefilled } : undefined);
+  };
+
+  const openRegister = () => {
+    light();
+    navigation.navigate('Register');
   };
 
   const primaryLabel =
@@ -316,139 +312,132 @@ export function LoginScreen({ navigation }: Props) {
           flexGrow: 1,
           paddingTop: insets.top + 12,
           paddingBottom: insets.bottom + 24,
-          paddingHorizontal: 20,
+          paddingHorizontal: 16,
           justifyContent: 'center',
         }}
         keyboardShouldPersistTaps="handled"
         showsVerticalScrollIndicator={false}
         overScrollMode="never"
       >
-        <View className="w-full self-center" style={styles.content}>
-          <View className="mb-[20px] flex-row items-center justify-between">
+        <Animated.View className="w-full self-center" style={[styles.content, fadeStyle]}>
+          <View className="mb-[12px] flex-row items-center">
             <Pressable
+              testID="login-back"
               onPress={goBack}
               accessibilityRole="button"
               accessibilityLabel={t('auth.back')}
               hitSlop={8}
-              style={[styles.iconButton, { backgroundColor: glass.bg, borderColor: glass.border }]}
+              style={[
+                styles.iconButton,
+                { backgroundColor: glass.bg, borderColor: glass.border },
+              ]}
             >
               <Ionicons name="chevron-back" size={22} color={colors.ink} />
             </Pressable>
           </View>
 
-          <View className="mb-[22px] flex-row items-center">
-            <View style={styles.logoShadow}>
-              <LinearGradient
-                colors={[colors.brand, colors.brandDeep]}
-                start={{ x: 0, y: 0 }}
-                end={{ x: 1, y: 1 }}
-                style={styles.logo}
-              >
-                <Ionicons name="fast-food" size={24} color={colors.onBrand} />
-              </LinearGradient>
-            </View>
-            <View className="ml-[12px]">
-              <Text className="font-bold text-[22px] tracking-[-0.6px] text-ink">
+          {/* Logotip, sarlavha va qisqa tavsif — markazda. */}
+          <View className="items-center">
+            <View className="flex-row items-center">
+              <View style={styles.logoShadow}>
+                <LinearGradient
+                  colors={[colors.brand, colors.brandDeep]}
+                  start={{ x: 0, y: 0 }}
+                  end={{ x: 1, y: 1 }}
+                  style={styles.logo}
+                >
+                  <Ionicons name="fast-food" size={24} color={colors.onBrand} />
+                </LinearGradient>
+              </View>
+              <Text className="ml-[10px] font-bold text-[22px] tracking-[-0.6px] text-ink">
                 ZarFood<Text style={{ color: colors.brand }}>24</Text>
               </Text>
-              <Text className="mt-[1px] text-[13px] text-muted">{t('auth.subtitle')}</Text>
             </View>
+            <Text className="mt-[14px] text-center font-bold text-[26px] tracking-[-0.6px] text-ink">
+              {t('auth.title')}
+            </Text>
+            <Text className="mt-[4px] text-center text-[13px] leading-[19px] text-muted">
+              {t('auth.subtitle')}
+            </Text>
           </View>
 
-          <Text className="mb-[16px] font-bold text-[26px] tracking-[-0.6px] text-ink">
-            {t('auth.title')}
-          </Text>
-
-          <View
-            className="overflow-hidden p-[18px]"
-            style={[styles.card, { backgroundColor: glass.bgStrong, borderColor: glass.border }]}
-          >
+          <Animated.View className="mt-[20px]" style={shakeStyle}>
             <View
-              className="mb-[16px] flex-row rounded-pill p-[4px]"
-              accessibilityRole="tablist"
-              style={{ backgroundColor: colors.sunken, borderWidth: 1, borderColor: colors.line }}
+              className="overflow-hidden p-[20px]"
+              style={[
+                styles.card,
+                {
+                  backgroundColor: glass.bgStrong,
+                  borderColor: glass.border,
+                  shadowColor: glass.shadowColor,
+                  shadowOpacity: resolved === 'dark' ? 0.4 : 0.14,
+                },
+              ]}
             >
-              {(['password', 'otp'] as const).map((item) => {
-                const active = method === item;
-                const label =
-                  item === 'password' ? t('auth.passwordMethod') : t('auth.otpMethod');
-                return (
-                  <Pressable
-                    key={item}
-                    testID={`login-method-${item}`}
-                    onPress={() => switchMethod(item)}
-                    accessibilityRole="tab"
-                    accessibilityState={{ selected: active }}
-                    accessibilityLabel={label}
-                    className="flex-1 items-center justify-center rounded-pill"
-                    style={{
-                      minHeight: 40,
-                      backgroundColor: active ? colors.surface : 'transparent',
-                    }}
-                  >
-                    <Text
-                      className="text-[13px] font-semibold"
-                      style={{ color: active ? colors.ink : colors.muted }}
-                    >
-                      {label}
-                    </Text>
-                  </Pressable>
-                );
-              })}
-            </View>
-
-            {showIdentifierField ? (
-              <View className="mb-[14px]">
-                <AuthTextField
-                  ref={identifierRef}
-                  testID="login-identifier"
-                  label={
-                    kind === 'phone'
-                      ? t('auth.identifierLabelPhone')
-                      : t('auth.identifierLabelEmail')
-                  }
-                  icon={kind === 'phone' ? 'phone-portrait-outline' : 'mail-outline'}
-                  value={identifier}
-                  onChangeText={handleIdentifierChange}
-                  error={errors.identifier ? t(errors.identifier) : undefined}
-                  placeholder={
-                    kind === 'phone'
-                      ? t('auth.identifierPlaceholderPhone')
-                      : t('auth.identifierPlaceholderEmail')
-                  }
-                  inputMode={kind === 'phone' ? 'tel' : 'email'}
-                  keyboardType={kind === 'phone' ? 'phone-pad' : 'email-address'}
-                  autoComplete={kind === 'phone' ? 'tel' : 'email'}
-                  textContentType={kind === 'phone' ? 'telephoneNumber' : 'emailAddress'}
-                  autoCapitalize="none"
-                  autoCorrect={false}
-                  maxLength={kind === 'phone' ? 17 : 120}
-                  returnKeyType={method === 'password' ? 'next' : 'done'}
-                  onSubmitEditing={() => {
-                    if (method === 'password') passwordRef.current?.focus();
-                    else void requestCode(false);
-                  }}
-                  labelRight={
+              <View
+                className="mb-[18px] flex-row rounded-pill p-[4px]"
+                accessibilityRole="tablist"
+                style={{
+                  backgroundColor: colors.sunken,
+                  borderWidth: 1,
+                  borderColor: colors.line,
+                }}
+              >
+                {(['password', 'otp'] as const).map((item) => {
+                  const active = method === item;
+                  const label =
+                    item === 'password' ? t('auth.passwordMethod') : t('auth.otpMethod');
+                  return (
                     <Pressable
-                      testID="login-kind-switch"
-                      onPress={() => changeKind(kind === 'phone' ? 'email' : 'phone')}
-                      accessibilityRole="button"
-                      accessibilityLabel={
-                        kind === 'phone' ? t('auth.switchToEmail') : t('auth.switchToPhone')
-                      }
-                      hitSlop={8}
+                      key={item}
+                      testID={`login-method-${item}`}
+                      onPress={() => switchMethod(item)}
+                      accessibilityRole="tab"
+                      accessibilityState={{ selected: active }}
+                      aria-selected={active}
+                      accessibilityLabel={label}
+                      className="flex-1 items-center justify-center rounded-pill"
+                      style={{
+                        minHeight: 40,
+                        backgroundColor: active ? colors.surface : 'transparent',
+                      }}
                     >
-                      <Text className="text-[12px] font-semibold" style={{ color: colors.brandInk }}>
-                        {kind === 'phone' ? t('auth.switchToEmail') : t('auth.switchToPhone')}
+                      <Text
+                        className="text-[13px] font-semibold"
+                        style={{ color: active ? colors.ink : colors.muted }}
+                      >
+                        {label}
                       </Text>
                     </Pressable>
-                  }
-                />
+                  );
+                })}
               </View>
-            ) : null}
 
-            {showPasswordField ? (
-              <>
+              {showIdentifierField ? (
+                <View className="mb-[16px]">
+                  <AuthTextField
+                    ref={identifierRef}
+                    testID="login-identifier"
+                    label={t('auth.identifierLabelPhone')}
+                    icon="phone-portrait-outline"
+                    value={identifier}
+                    onChangeText={handlePhoneChange}
+                    error={errors.identifier ? t(errors.identifier) : undefined}
+                    inputMode="tel"
+                    keyboardType="phone-pad"
+                    autoComplete="tel"
+                    textContentType="telephoneNumber"
+                    maxLength={17}
+                    returnKeyType={method === 'password' ? 'next' : 'done'}
+                    onSubmitEditing={() => {
+                      if (method === 'password') passwordRef.current?.focus();
+                      else void requestCode(false);
+                    }}
+                  />
+                </View>
+              ) : null}
+
+              {showPasswordField ? (
                 <View className="mb-[14px]">
                   <AuthTextField
                     ref={passwordRef}
@@ -461,7 +450,6 @@ export function LoginScreen({ navigation }: Props) {
                       clearFieldError('password');
                     }}
                     error={errors.password ? t(errors.password) : undefined}
-                    placeholder={t('auth.passwordPlaceholder')}
                     secureTextEntry={!showPassword}
                     autoComplete="current-password"
                     textContentType="password"
@@ -504,161 +492,190 @@ export function LoginScreen({ navigation }: Props) {
                     }
                   />
                 </View>
-              </>
-            ) : null}
+              ) : null}
 
-            {method === 'otp' && otpStep === 'identifier' ? (
-              <Text className="mb-[14px] text-[13px] leading-[19px] text-muted">
-                {t('auth.otpHint')}
-              </Text>
-            ) : null}
+              {method === 'otp' && otpStep === 'identifier' ? (
+                <Text className="mb-[14px] text-[13px] leading-[19px] text-muted">
+                  {t('auth.otpHint')}
+                </Text>
+              ) : null}
 
-            {showOtpField ? (
-              <View className="mb-[14px]">
-                <View
-                  className="mb-[12px] flex-row items-center justify-between rounded-btn px-[12px] py-[10px]"
-                  style={{ backgroundColor: colors.sunken, borderWidth: 1, borderColor: colors.line }}
-                >
-                  <View className="flex-1 flex-row items-center">
-                    <Ionicons
-                      name={kind === 'phone' ? 'phone-portrait-outline' : 'mail-outline'}
-                      size={16}
-                      color={colors.muted}
-                    />
-                    <Text numberOfLines={1} className="ml-[8px] flex-1 text-[13px] text-ink">
-                      {t('auth.otpSent', { target: maskIdentifier(otpTarget) })}
-                    </Text>
-                  </View>
-                  <Pressable
-                    testID="login-otp-change"
-                    onPress={() => {
-                      setOtpStep('identifier');
-                      setOtpCode('');
-                      setErrors({});
-                      setErrorInfo(null);
-                      setTimeout(() => identifierRef.current?.focus(), 60);
+              {showOtpField ? (
+                <View className="mb-[14px]">
+                  <View
+                    className="mb-[12px] flex-row items-center justify-between rounded-btn px-[12px] py-[10px]"
+                    style={{
+                      backgroundColor: colors.sunken,
+                      borderWidth: 1,
+                      borderColor: colors.line,
                     }}
-                    accessibilityRole="button"
-                    accessibilityLabel={t('auth.otpChange')}
-                    hitSlop={8}
                   >
-                    <Text className="ml-[8px] text-[13px] font-semibold" style={{ color: colors.brandInk }}>
-                      {t('auth.otpChange')}
-                    </Text>
-                  </Pressable>
-                </View>
-
-                <OtpInput
-                  ref={otpRef}
-                  testID="login-otp"
-                  label={t('auth.otpCodeLabel')}
-                  value={otpCode}
-                  onChangeText={(text) => {
-                    setOtpCode(text);
-                    clearFieldError('code');
-                  }}
-                  error={errors.code ? t(errors.code) : undefined}
-                  onSubmitEditing={() => void submitOtp()}
-                />
-
-                {devCode ? (
-                  <Text className="mt-[8px] text-[12px] text-muted">
-                    {t('auth.otpDemoCode', { code: devCode })}
-                  </Text>
-                ) : null}
-
-                <View className="mt-[8px] flex-row items-center">
-                  {resendSeconds > 0 ? (
-                    <Text className="text-[12px] text-muted">
-                      {t('auth.otpResendIn', { seconds: resendSeconds })}
-                    </Text>
-                  ) : (
+                    <View className="flex-1 flex-row items-center">
+                      <Ionicons
+                        name="phone-portrait-outline"
+                        size={16}
+                        color={colors.muted}
+                      />
+                      <Text numberOfLines={1} className="ml-[8px] flex-1 text-[13px] text-ink">
+                        {t('auth.otpSent', { target: maskIdentifier(otpTarget) })}
+                      </Text>
+                    </View>
                     <Pressable
-                      testID="login-otp-resend"
-                      onPress={() => void requestCode(true)}
-                      disabled={primaryLoading}
+                      testID="login-otp-change"
+                      onPress={() => {
+                        setOtpStep('identifier');
+                        setOtpCode('');
+                        setErrors({});
+                        setErrorInfo(null);
+                        setTimeout(() => identifierRef.current?.focus(), 60);
+                      }}
                       accessibilityRole="button"
-                      accessibilityLabel={t('auth.otpResend')}
-                      accessibilityState={{ disabled: primaryLoading }}
+                      accessibilityLabel={t('auth.otpChange')}
                       hitSlop={8}
                     >
                       <Text
-                        className="text-[12px] font-semibold"
-                        style={{ color: primaryLoading ? colors.muted : colors.brandInk }}
+                        className="ml-[8px] text-[13px] font-semibold"
+                        style={{ color: colors.brandInk }}
                       >
-                        {t('auth.otpResend')}
+                        {t('auth.otpChange')}
                       </Text>
                     </Pressable>
-                  )}
+                  </View>
+
+                  <OtpInput
+                    ref={otpRef}
+                    testID="login-otp"
+                    label={t('auth.otpCodeLabel')}
+                    value={otpCode}
+                    onChangeText={(text) => {
+                      setOtpCode(text);
+                      clearFieldError('code');
+                    }}
+                    error={errors.code ? t(errors.code) : undefined}
+                    onSubmitEditing={() => void submitOtp()}
+                  />
+
+                  {devCode ? (
+                    <Text className="mt-[8px] text-[12px] text-muted">
+                      {t('auth.otpDemoCode', { code: devCode })}
+                    </Text>
+                  ) : null}
+
+                  <View className="mt-[8px] flex-row items-center">
+                    {resendSeconds > 0 ? (
+                      <Text className="text-[12px] text-muted">
+                        {t('auth.otpResendIn', { seconds: resendSeconds })}
+                      </Text>
+                    ) : (
+                      <Pressable
+                        testID="login-otp-resend"
+                        onPress={() => void requestCode(true)}
+                        disabled={primaryLoading}
+                        accessibilityRole="button"
+                        accessibilityLabel={t('auth.otpResend')}
+                        accessibilityState={{ disabled: primaryLoading }}
+                        hitSlop={8}
+                      >
+                        <Text
+                          className="text-[12px] font-semibold"
+                          style={{ color: primaryLoading ? colors.muted : colors.brandInk }}
+                        >
+                          {t('auth.otpResend')}
+                        </Text>
+                      </Pressable>
+                    )}
+                  </View>
                 </View>
-              </View>
-            ) : null}
+              ) : null}
 
-            <Pressable
-              testID="login-remember"
-              onPress={() => setRemember((value) => !value)}
-              accessibilityRole="checkbox"
-              accessibilityState={{ checked: remember }}
-              aria-checked={remember}
-              accessibilityLabel={t('auth.remember')}
-              hitSlop={6}
-              className="mb-[14px] flex-row items-center self-start"
-            >
-              <View
-                style={{
-                  width: 22,
-                  height: 22,
-                  borderRadius: 7,
-                  borderWidth: 2,
-                  borderColor: remember ? colors.brand : colors.line,
-                  backgroundColor: remember ? colors.brand : 'transparent',
-                  alignItems: 'center',
-                  justifyContent: 'center',
+              <Pressable
+                testID="login-remember"
+                onPress={() => setRemember((value) => !value)}
+                accessibilityRole="checkbox"
+                accessibilityState={{ checked: remember }}
+                aria-checked={remember}
+                accessibilityLabel={t('auth.remember')}
+                hitSlop={6}
+                className="mb-[14px] flex-row items-center self-start"
+              >
+                <View
+                  style={{
+                    width: 22,
+                    height: 22,
+                    borderRadius: 7,
+                    borderWidth: 2,
+                    borderColor: remember ? colors.brand : colors.line,
+                    backgroundColor: remember ? colors.brand : 'transparent',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                  }}
+                >
+                  {remember ? (
+                    <Ionicons name="checkmark" size={15} color={colors.onBrand} />
+                  ) : null}
+                </View>
+                <Text className="ml-[8px] text-[13px] text-ink">{t('auth.remember')}</Text>
+              </Pressable>
+
+              <AuthErrorBanner testID="login-banner" message={bannerMessage} />
+
+              <Button
+                testID={
+                  method === 'password'
+                    ? 'login-submit'
+                    : otpStep === 'identifier'
+                      ? 'login-otp-send'
+                      : 'login-otp-verify'
+                }
+                label={primaryLabel}
+                size="lg"
+                loading={primaryLoading}
+                disabled={primaryDisabled}
+                onPress={() => {
+                  light();
+                  if (method === 'password') void submitPassword();
+                  else if (otpStep === 'identifier') void requestCode(false);
+                  else void submitOtp();
                 }}
-              >
-                {remember ? <Ionicons name="checkmark" size={15} color={colors.onBrand} /> : null}
-              </View>
-              <Text className="ml-[8px] text-[13px] text-ink">{t('auth.remember')}</Text>
+              />
+
+              {isDemoAuth ? (
+                <View
+                  className="mt-[14px] flex-row items-start rounded-btn px-[12px] py-[8px]"
+                  style={{
+                    backgroundColor: glass.bg,
+                    borderWidth: 1,
+                    borderColor: glass.border,
+                  }}
+                >
+                  <Ionicons
+                    name="information-circle-outline"
+                    size={15}
+                    color={colors.muted}
+                    style={{ marginTop: 1 }}
+                  />
+                  <Text className="ml-[6px] flex-1 text-[11px] leading-[16px] text-muted">
+                    {t('auth.demoNote', { code: DEMO_OTP_CODE })}
+                  </Text>
+                </View>
+              ) : null}
+            </View>
+          </Animated.View>
+
+          <View className="mt-[18px] flex-row items-center justify-center">
+            <Text className="text-[13px] text-muted">{t('auth.noAccount')}</Text>
+            <Pressable
+              testID="login-register"
+              onPress={openRegister}
+              accessibilityRole="button"
+              accessibilityLabel={t('auth.register')}
+              hitSlop={8}
+              className="ml-[6px] py-[2px]"
+            >
+              <Text className="text-[13px] font-semibold" style={{ color: colors.brandInk }}>
+                {t('auth.register')}
+              </Text>
             </Pressable>
-
-            <AuthErrorBanner testID="login-banner" message={bannerMessage} />
-
-            <Button
-              testID={
-                method === 'password'
-                  ? 'login-submit'
-                  : otpStep === 'identifier'
-                    ? 'login-otp-send'
-                    : 'login-otp-verify'
-              }
-              label={primaryLabel}
-              size="lg"
-              loading={primaryLoading}
-              disabled={primaryDisabled}
-              onPress={() => {
-                light();
-                if (method === 'password') void submitPassword();
-                else if (otpStep === 'identifier') void requestCode(false);
-                else void submitOtp();
-              }}
-            />
-
-            {isDemoAuth ? (
-              <View
-                className="mt-[14px] flex-row items-start rounded-btn px-[12px] py-[8px]"
-                style={{ backgroundColor: glass.bg, borderWidth: 1, borderColor: glass.border }}
-              >
-                <Ionicons
-                  name="information-circle-outline"
-                  size={15}
-                  color={colors.muted}
-                  style={{ marginTop: 1 }}
-                />
-                <Text className="ml-[6px] flex-1 text-[11px] leading-[16px] text-muted">
-                  {t('auth.demoNote', { code: DEMO_OTP_CODE })}
-                </Text>
-              </View>
-            ) : null}
           </View>
 
           <Pressable
@@ -667,11 +684,11 @@ export function LoginScreen({ navigation }: Props) {
             accessibilityRole="button"
             accessibilityLabel={t('auth.continueGuest')}
             hitSlop={8}
-            className="mt-[16px] items-center py-[6px]"
+            className="mt-[12px] items-center py-[4px]"
           >
-            <Text className="text-[13px] font-medium text-muted">{t('auth.continueGuest')}</Text>
+            <Text className="text-[12px] font-medium text-muted">{t('auth.continueGuest')}</Text>
           </Pressable>
-        </View>
+        </Animated.View>
       </ScrollView>
 
       <AuthSuccessOverlay
@@ -685,20 +702,20 @@ export function LoginScreen({ navigation }: Props) {
 
 const styles = StyleSheet.create({
   content: {
-    maxWidth: 440,
+    maxWidth: 420,
   },
   iconButton: {
-    width: 44,
-    height: 44,
+    width: 42,
+    height: 42,
     borderRadius: RADIUS.pill,
     borderWidth: 1,
     alignItems: 'center',
     justifyContent: 'center',
   },
   logoShadow: {
-    width: 52,
-    height: 52,
-    borderRadius: 17,
+    width: 48,
+    height: 48,
+    borderRadius: 15,
     backgroundColor: '#FF7A00',
     shadowColor: '#FF7A00',
     shadowOpacity: 0.4,
@@ -708,18 +725,16 @@ const styles = StyleSheet.create({
   },
   logo: {
     flex: 1,
-    borderRadius: 17,
+    borderRadius: 15,
     alignItems: 'center',
     justifyContent: 'center',
   },
   card: {
-    borderRadius: RADIUS.lg,
+    borderRadius: 28,
     borderWidth: 1,
-    shadowColor: '#7A4A23',
-    shadowOpacity: 0.12,
-    shadowRadius: 24,
-    shadowOffset: { width: 0, height: 10 },
-    elevation: 6,
+    shadowRadius: 30,
+    shadowOffset: { width: 0, height: 14 },
+    elevation: 10,
   },
   eyeButton: {
     width: 36,

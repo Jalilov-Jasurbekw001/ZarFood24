@@ -2,7 +2,6 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
 import {
-  identifierKindOf,
   identifierSchema,
   loginSchema,
   maskIdentifier,
@@ -19,16 +18,18 @@ test('identifier: telefon formati qabul qilinadi va +998XXXXXXXXX ga keltiriladi
   assert.equal(normalizeIdentifier('+998 90 123 45 67'), '+998901234567');
   assert.equal(normalizeIdentifier('901234567'), '+998901234567');
   assert.equal(identifierSchema.safeParse('+998 90 123 45 67').success, true);
-  assert.equal(identifierKindOf('+998 90 123 45 67'), 'phone');
+  assert.equal(identifierSchema.safeParse('901234567').success, true);
 });
 
-test('identifier: email qabul qilinadi, kichik harflarga keltiriladi', () => {
-  assert.equal(normalizeIdentifier('  User@Mail.UZ '), 'user@mail.uz');
-  assert.equal(identifierSchema.safeParse('user@mail.uz').success, true);
-  assert.equal(identifierKindOf('user@mail.uz'), 'email');
-});
+test('identifier: faqat telefon — email va noto‘g‘ri raqamlar rad etiladi', () => {
+  const email = parseForm(loginSchema, {
+    identifier: 'user@mail.uz',
+    password: 'secret123',
+    remember: false,
+  });
+  assert.equal(email.ok, false);
+  if (!email.ok) assert.equal(email.errors.identifier, 'auth.errors.invalidPhone');
 
-test('identifier: bo‘sh, qisqa telefon va noto‘g‘ri email xato kalitini qaytaradi', () => {
   const empty = parseForm(identifierSchema, '');
   assert.equal(empty.ok, false);
   if (!empty.ok) assert.deepEqual(empty.errors, {});
@@ -48,14 +49,6 @@ test('identifier: bo‘sh, qisqa telefon va noto‘g‘ri email xato kalitini qa
   });
   assert.equal(shortPhone.ok, false);
   if (!shortPhone.ok) assert.equal(shortPhone.errors.identifier, 'auth.errors.invalidPhone');
-
-  const badEmail = parseForm(loginSchema, {
-    identifier: 'user@mail',
-    password: 'secret123',
-    remember: false,
-  });
-  assert.equal(badEmail.ok, false);
-  if (!badEmail.ok) assert.equal(badEmail.errors.identifier, 'auth.errors.invalidEmail');
 });
 
 test('password: uzunlik va harf+raqam talabi', () => {
@@ -132,7 +125,7 @@ test('passwordStrength: 1 zaif, 2 o‘rtacha, 3 kuchli', () => {
   assert.equal(passwordStrength('verylongpassword12'), 3);
 });
 
-test('maskIdentifier: telefon va emailni yashiradi', () => {
+test('maskIdentifier: telefon raqamini yashiradi', () => {
   assert.equal(maskIdentifier('+998901234567'), '+998 90 *** 45 67');
-  assert.equal(maskIdentifier('user@mail.uz'), 'us**@mail.uz');
+  assert.equal(maskIdentifier('+998 90 123 45 67'), '+998 90 *** 45 67');
 });

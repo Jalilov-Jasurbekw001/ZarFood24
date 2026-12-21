@@ -1,31 +1,22 @@
 import { z } from 'zod';
 
 import { normalizePhone } from '../lib/phone';
-import type { IdentifierKind } from './types';
 
 /**
  * Forma validatsiyasi (zod). Xato matnlari emas, i18n kalitlari qaytadi —
  * ekran ularni joriy tilga tarjima qiladi. Shu bilan validatsiya tildan
  * mustaqil va test qilish oson bo'ladi.
+ *
+ * Kirish faqat telefon raqami orqali: identifier maydoni O'zbekiston
+ * (+998) 9 xonali raqamini talab qiladi.
  */
 
 export type FieldErrors = Record<string, string>;
 
-const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[A-Za-z]{2,}$/;
-
-export function identifierKindOf(value: string): IdentifierKind {
-  return value.includes('@') ? 'email' : 'phone';
-}
-
 /** Validatsiyadan o'tgan identifikatorni yagona ko'rinishga keltiradi. */
 export function normalizeIdentifier(value: string): string {
   const trimmed = value.trim();
-  if (trimmed.includes('@')) return trimmed.toLowerCase();
   return normalizePhone(trimmed) ?? trimmed;
-}
-
-export function isValidEmail(value: string): boolean {
-  return EMAIL_RE.test(value.trim());
 }
 
 export const identifierSchema = z
@@ -33,11 +24,7 @@ export const identifierSchema = z
   .trim()
   .min(1, 'auth.errors.identifierRequired')
   .superRefine((value, ctx) => {
-    if (value.includes('@')) {
-      if (!EMAIL_RE.test(value)) {
-        ctx.addIssue({ code: 'custom', message: 'auth.errors.invalidEmail' });
-      }
-    } else if (!normalizePhone(value)) {
+    if (!normalizePhone(value)) {
       ctx.addIssue({ code: 'custom', message: 'auth.errors.invalidPhone' });
     }
   });
@@ -113,16 +100,10 @@ export function passwordStrength(password: string): 0 | 1 | 2 | 3 {
   return score as 0 | 1 | 2 | 3;
 }
 
-/** "ism@misol.uz" -> "is***@misol.uz", "+998901234567" -> "+998 90 *** 45 67". */
+/** "+998901234567" -> "+998 90 *** 45 67". */
 export function maskIdentifier(identifier: string): string {
-  const value = identifier.trim();
-  if (value.includes('@')) {
-    const [local = '', domain = ''] = value.split('@');
-    const head = local.slice(0, 2);
-    return `${head}${'*'.repeat(Math.max(1, local.length - 2))}@${domain}`;
-  }
-  const normalized = normalizePhone(value);
-  if (!normalized) return value;
+  const normalized = normalizePhone(identifier);
+  if (!normalized) return identifier.trim();
   const digits = normalized.slice(4);
   return `+998 ${digits.slice(0, 2)} *** ${digits.slice(5, 7)} ${digits.slice(7, 9)}`;
 }

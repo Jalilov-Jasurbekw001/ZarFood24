@@ -18,7 +18,6 @@ export type AuthSession = {
   expiresIn: number;
 };
 
-export type IdentifierKind = 'phone' | 'email';
 export type LoginMethod = 'password' | 'otp';
 
 export type LoginInput = {

@@ -37,14 +37,14 @@ test('login: to‘g‘ri formatdagi ma’lumot bilan sessiya beradi', () => {
   assert.equal(issued.refreshToken.includes('secret123'), false);
 });
 
-test('login: email bilan kirganda user.email o‘rnatiladi', () => {
+test('login: boshqa telefon raqami ham +998XXXXXXXXX ga keltiriladi', () => {
   const backend = new DemoAuthBackend();
   const issued = backend.login(
-    { identifier: 'Ali@Mail.UZ', password: 'secret123', remember: true },
+    { identifier: '+998 91 234 56 78', password: 'secret123', remember: true },
     1000,
   );
-  assert.equal(issued.session.user.email, 'ali@mail.uz');
-  assert.equal(issued.session.user.name, 'Ali');
+  assert.equal(issued.session.user.phone, '+998912345678');
+  assert.equal(issued.session.user.email, undefined);
 });
 
 test('login: 5 marta xatodan keyin 15 daqiqaga bloklanadi', () => {
@@ -67,7 +67,7 @@ test('login: 5 marta xatodan keyin 15 daqiqaga bloklanadi', () => {
 test('OTP: kod yuboriladi, muddati va qayta yuborish cheklovi ishlaydi', () => {
   const backend = new DemoAuthBackend();
   const now = 2_000_000;
-  const identifier = 'otp@mail.uz';
+  const identifier = '+998901112233';
 
   const sent = backend.requestOtp(identifier, now);
   assert.equal(sent.devCode, DEMO_OTP_CODE);
@@ -94,19 +94,19 @@ test('OTP: to‘g‘ri kod sessiya ochadi, 5 xato kod bloklaydi', () => {
   const now = 3_000_000;
 
   const okBackend = new DemoAuthBackend();
-  okBackend.requestOtp('a@mail.uz', now);
-  const issued = okBackend.verifyOtp({ identifier: 'a@mail.uz', code: DEMO_OTP_CODE, remember: false }, now + 1000);
-  assert.equal(issued.session.user.email, 'a@mail.uz');
+  okBackend.requestOtp('+998902223344', now);
+  const issued = okBackend.verifyOtp({ identifier: '+998902223344', code: DEMO_OTP_CODE, remember: false }, now + 1000);
+  assert.equal(issued.session.user.phone, '+998902223344');
 
-  backend.requestOtp('b@mail.uz', now);
+  backend.requestOtp('+998903334455', now);
   for (let i = 0; i < 4; i += 1) {
     expectAuthError(
-      () => backend.verifyOtp({ identifier: 'b@mail.uz', code: '111111', remember: false }, now + 1000),
+      () => backend.verifyOtp({ identifier: '+998903334455', code: '111111', remember: false }, now + 1000),
       'OTP_INVALID',
     );
   }
   const locked = expectAuthError(
-    () => backend.verifyOtp({ identifier: 'b@mail.uz', code: '111111', remember: false }, now + 1000),
+    () => backend.verifyOtp({ identifier: '+998903334455', code: '111111', remember: false }, now + 1000),
     'ACCOUNT_LOCKED',
   );
   assert.equal(locked.retryAfterSec, 900);
@@ -119,7 +119,7 @@ function maybeCooldown(backend: DemoAuthBackend, identifier: string, now: number
 
 test('refresh: token har safar yangilanadi, eski token qayta ishlatilsa sessiya yopiladi', () => {
   const backend = new DemoAuthBackend();
-  const issued = backend.login({ identifier: 'a@mail.uz', password: 'secret123', remember: false }, 1000);
+  const issued = backend.login({ identifier: '+998902223344', password: 'secret123', remember: false }, 1000);
 
   const rotated = backend.refresh(issued.refreshToken);
   assert.notEqual(rotated.refreshToken, issued.refreshToken);
@@ -136,7 +136,7 @@ test('refresh: token har safar yangilanadi, eski token qayta ishlatilsa sessiya 
 test('parolni tiklash: kod tekshiriladi, muvaffaqiyatdan keyin eski sessiyalar yopiladi', () => {
   const backend = new DemoAuthBackend();
   const now = 4_000_000;
-  const identifier = 'reset@mail.uz';
+  const identifier = '+998904445566';
 
   const login = backend.login({ identifier, password: 'secret123', remember: false }, now);
   const sent = backend.requestPasswordReset(identifier, now);
@@ -159,7 +159,7 @@ test('parolni tiklash: kod tekshiriladi, muvaffaqiyatdan keyin eski sessiyalar y
 
 test('logout refresh tokenni bekor qiladi', () => {
   const backend = new DemoAuthBackend();
-  const issued = backend.login({ identifier: 'out@mail.uz', password: 'secret123', remember: false }, 1000);
+  const issued = backend.login({ identifier: '+998905556677', password: 'secret123', remember: false }, 1000);
   backend.logout(issued.refreshToken);
   expectAuthError(() => backend.refresh(issued.refreshToken), 'SESSION_EXPIRED');
 });
