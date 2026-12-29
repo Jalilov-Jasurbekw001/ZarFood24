@@ -43,3 +43,5 @@ The workflow `.github/workflows/restaurant-preview-apk.yml` builds the same demo
 - Public repository artifacts are not a private distribution channel. Do not include real customer data, secrets or production credentials. The current demo uses only fixture data.
 - If switching between an APK signed by EAS and this CI-signed APK, Android may reject the update because the signing keys differ. Uninstall only the **Business Preview** app and install the other preview, losing its local demo data; never uninstall the customer app. Repeated CI builds use the template key and same preview package.
 - ARM64 and ARMv7 phones are supported (not x86 emulators). Use EAS signing and production release procedures for real distribution. A successful build still requires real device visual testing.
+
+- Android API 37 is distributed as the SDK package `platforms;android-37.0`. The CI discovers this exact major/minor package in the SDK Manager catalog, uses locked build-tools and NDK versions, and verifies that the SDK files exist before Gradle. It does not downgrade compile SDK or Expo.

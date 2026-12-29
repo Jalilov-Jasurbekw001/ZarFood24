@@ -103,12 +103,61 @@ jobs:
           SDK_ROOT="${ANDROID_HOME:-${ANDROID_SDK_ROOT:?Android SDK not found}}"
           SDKMANAGER="$SDK_ROOT/cmdline-tools/latest/bin/sdkmanager"
           test -x "$SDKMANAGER"
-          # Some versions of yes exit with SIGPIPE after sdkmanager reads the licenses.
+          # Discover exact package paths, including Android's new major.minor
+          # identifiers (API 37 is published as android-37.0, not android-37).
+          # Include all channels for catalog visibility, but install only the
+          # exact versions demanded by the locked React Native catalog.
+          CATALOG="$RUNNER_TEMP/android-sdk-catalog.txt"
+          PACKAGES="$RUNNER_TEMP/android-sdk-packages.txt"
+          "$SDKMANAGER" --sdk_root="$SDK_ROOT" --list --channel=3 > "$CATALOG"
+          awk -F'|' 'NF >= 2 {gsub(/^[[:space:]]+|[[:space:]]+$/, "", $1); print $1}' "$CATALOG" | sort -u > "$PACKAGES"
+          echo "Available Android platform packages:"
+          grep '^platforms;android-' "$PACKAGES" || true
+
+          PLATFORM_PACKAGE=""
+          if [[ "$COMPILE_SDK" =~ ^[0-9]+$ ]] && (( COMPILE_SDK >= 37 )); then
+            candidates=("platforms;android-${COMPILE_SDK}.0" "platforms;android-$COMPILE_SDK")
+          else
+            candidates=("platforms;android-$COMPILE_SDK")
+            if [[ "$COMPILE_SDK" =~ ^[0-9]+$ ]]; then
+              candidates+=("platforms;android-${COMPILE_SDK}.0")
+            fi
+          fi
+          for candidate in "${candidates[@]}"; do
+            if grep -Fxq "$candidate" "$PACKAGES"; then
+              PLATFORM_PACKAGE="$candidate"
+              break
+            fi
+          done
+          if [[ -z "$PLATFORM_PACKAGE" ]]; then
+            echo "::error::No exact Android platform package found for compile SDK $COMPILE_SDK. SDK downgrade is not allowed."
+            exit 1
+          fi
+          echo "Resolved platform package: $PLATFORM_PACKAGE"
+
+          required=("$PLATFORM_PACKAGE" "build-tools;$BUILD_TOOLS" "ndk;$ANDROID_NDK_VERSION" "cmake;3.22.1")
+          for pkg in "${required[@]}"; do
+            if ! grep -Fxq "$pkg" "$PACKAGES"; then
+              echo "::error::Required Android SDK component missing from catalog: $pkg"
+              exit 1
+            fi
+          done
+          # yes exits with SIGPIPE after sdkmanager has consumed its input.
           set +o pipefail
-          yes | "$SDKMANAGER" --sdk_root="$SDK_ROOT" --licenses >/dev/null
+          yes | "$SDKMANAGER" --sdk_root="$SDK_ROOT" --licenses --channel=3 >/dev/null
           set -o pipefail
-          "$SDKMANAGER" --sdk_root="$SDK_ROOT" --install "platforms;android-$COMPILE_SDK" "build-tools;$BUILD_TOOLS" "ndk;$ANDROID_NDK_VERSION" "cmake;3.22.1"
+          "$SDKMANAGER" --sdk_root="$SDK_ROOT" --install --channel=3 "${required[@]}"
+
+          # sdkmanager may merely print a warning when a component is missing.
+          # Verify the actual installed toolchain before invoking Gradle.
+          platform_dir="${PLATFORM_PACKAGE#platforms;}"
+          test -s "$SDK_ROOT/platforms/$platform_dir/android.jar"
+          test -x "$SDK_ROOT/build-tools/$BUILD_TOOLS/apksigner"
+          test -s "$SDK_ROOT/ndk/$ANDROID_NDK_VERSION/source.properties"
+          test -x "$SDK_ROOT/cmake/3.22.1/bin/cmake"
           echo "SDK_ROOT=$SDK_ROOT" >> "$GITHUB_ENV"
+          echo "ANDROID_PLATFORM_PACKAGE=$PLATFORM_PACKAGE" >> "$GITHUB_ENV"
+          echo "Android SDK verified: $PLATFORM_PACKAGE; build-tools $BUILD_TOOLS; NDK $ANDROID_NDK_VERSION"
           df -h .
 
       - name: Set up Gradle cache
@@ -142,9 +191,9 @@ jobs:
           {
             echo '## Restaurant Preview APK'
             echo
-            echo "- Commit: `$GITHUB_SHA`"
-            echo "- Package: `$PREVIEW_PACKAGE`"
-            echo "- APK: `$OUT`"
+            printf -- '- Commit: `%s`\n' "$GITHUB_SHA"
+            printf -- '- Package: `%s`\n' "$PREVIEW_PACKAGE"
+            printf -- '- APK: `%s`\n' "$OUT"
             echo "- ARM64 + ARMv7; release bundle; demo signing only."
             echo "- Download the artifact ZIP below, extract and install the APK."
           } >> "$GITHUB_STEP_SUMMARY"
