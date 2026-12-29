@@ -1,9 +1,8 @@
 import { Ionicons } from '@expo/vector-icons';
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
-import { BlurView } from 'expo-blur';
 import type { ComponentProps } from 'react';
 import { useTranslation } from 'react-i18next';
-import { StyleSheet, View, useWindowDimensions } from 'react-native';
+import { View, useWindowDimensions } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { HomeScreen } from '../screens/HomeScreen';
@@ -28,12 +27,12 @@ const ICONS: Record<keyof TabParamList, { active: IconName; inactive: IconName }
 };
 
 const BAR_HEIGHT = 72;
-const BAR_RADIUS = 36;
+const BAR_RADIUS = 24;
 const BAR_MARGIN = 16;
 
 export function RootTabs() {
   const { t } = useTranslation();
-  const { colors, glass, resolved, blurTarget } = useTheme();
+  const { colors, glass, resolved } = useTheme();
   const insets = useSafeAreaInsets();
   const { width } = useWindowDimensions();
   // Tor telefonlarda (320–360) yorliqlar kesilmasligi uchun bar kengroq va shrift kichikroq.
@@ -80,51 +79,25 @@ export function RootTabs() {
           borderWidth: 1,
           borderTopWidth: 1,
           borderColor: glass.border,
-          backgroundColor: 'transparent',
+          backgroundColor: colors.surface,
           overflow: 'hidden',
           // Web'dagi box-shadow Android'da elevation'siz chizilmaydi —
           // shadow/* proplarining Android ekvivalenti shu.
-          elevation: 12,
+          elevation: 4,
           shadowColor: glass.shadowColor,
           shadowOpacity: glass.shadowOpacity,
-          shadowRadius: 24,
-          shadowOffset: { width: 0, height: 12 },
+          shadowRadius: 10,
+          shadowOffset: { width: 0, height: 4 },
         },
-        tabBarBackground: () => (
-          <View style={{ flex: 1, borderRadius: BAR_RADIUS, overflow: 'hidden' }}>
-            <BlurView
-              intensity={glass.blur}
-              tint={glass.tint}
-              blurTarget={blurTarget}
-              blurMethod="dimezisBlurViewSdk31Plus"
-              blurReductionFactor={2}
-              style={StyleSheet.absoluteFill}
-            />
-            <View style={[StyleSheet.absoluteFill, { backgroundColor: glass.bgStrong }]} />
-            <View
-              pointerEvents="none"
-              style={{
-                position: 'absolute',
-                top: 0,
-                left: 0,
-                right: 0,
-                height: 1,
-                backgroundColor: glass.highlight,
-              }}
-            />
-          </View>
-        ),
         tabBarLabelStyle: {
           fontFamily: 'Inter_500Medium',
           fontSize: labelSize,
           includeFontPadding: false,
         },
         tabBarIcon: ({ focused, color }) => (
-          <Ionicons
-            name={focused ? ICONS[route.name].active : ICONS[route.name].inactive}
-            size={22}
-            color={color}
-          />
+          <View style={{ minWidth: 48, height: 32, borderRadius: 12, alignItems: 'center', justifyContent: 'center', backgroundColor: focused ? colors.brandSoft : 'transparent' }}>
+            <Ionicons name={focused ? ICONS[route.name].active : ICONS[route.name].inactive} size={21} color={color} />
+          </View>
         ),
       })}
     >

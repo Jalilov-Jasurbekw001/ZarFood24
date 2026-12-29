@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
 import { Text } from './Text';
 
-import { formatEta, formatNumber, formatSum } from '../lib/format';
+import { formatEta, formatNumber } from '../lib/format';
 import type { Restaurant } from '../mock/restaurants';
 import { useLocaleStore } from '../store/locale';
 import { useTheme } from '../theme/ThemeContext';
@@ -35,11 +35,11 @@ export function RestaurantCard({ restaurant, onPress, variant = 'grid' }: Props)
   if (variant === 'row') {
     return (
       <PressableScale onPress={onPress} accessibilityLabel={restaurant.name}>
-        <GlassCard padding={8} shadow flat>
+        <GlassCard padding={8} flat>
           <View className="flex-row items-center">
             <RemoteImage
               uri={restaurant.image}
-              style={{ width: 72, height: 72, borderRadius: RADIUS.md }}
+              style={{ width: 84, height: 84, borderRadius: RADIUS.md }}
               iconSize={20}
             />
             <View className="ml-[16px] flex-1">
@@ -47,7 +47,7 @@ export function RestaurantCard({ restaurant, onPress, variant = 'grid' }: Props)
                 <Text
                   numberOfLines={1}
                   ellipsizeMode="tail"
-                  className="mr-[4px] flex-1 font-semibold text-[15px] text-ink"
+                  className="mr-[4px] flex-1 font-semibold text-[16px] text-ink"
                 >
                   {restaurant.name}
                 </Text>
@@ -82,8 +82,8 @@ export function RestaurantCard({ restaurant, onPress, variant = 'grid' }: Props)
                 </Text>
                 <Text className="mx-[4px] text-[12px] text-muted">{'·'}</Text>
                 <Text numberOfLines={1} className="text-[12px] text-muted">
-                  {t('restaurant.minOrder', {
-                    price: formatSum(restaurant.minOrder, locale),
+                  {t('restaurant.deliveryLabel', {
+                    price: delivery,
                   })}
                 </Text>
               </View>
@@ -96,7 +96,7 @@ export function RestaurantCard({ restaurant, onPress, variant = 'grid' }: Props)
 
   return (
     <PressableScale onPress={onPress} style={{ width: 216 }} accessibilityLabel={restaurant.name}>
-      <GlassCard padding={0} shadow flat>
+      <GlassCard padding={0} flat>
         <RemoteImage
           uri={restaurant.image}
           style={{ width: '100%', height: 120 }}
@@ -107,7 +107,7 @@ export function RestaurantCard({ restaurant, onPress, variant = 'grid' }: Props)
             <Text
               numberOfLines={1}
               ellipsizeMode="tail"
-              className="mr-[4px] flex-1 font-semibold text-[15px] text-ink"
+              className="mr-[4px] flex-1 font-semibold text-[16px] text-ink"
             >
               {restaurant.name}
             </Text>

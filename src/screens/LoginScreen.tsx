@@ -1,7 +1,6 @@
 import { Ionicons } from '@expo/vector-icons';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
-import { StatusBar } from 'expo-status-bar';
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Pressable, View } from 'react-native';
 
@@ -15,13 +14,11 @@ import {
   type FieldErrors,
 } from '../auth/validation';
 import { AuthErrorBanner } from '../components/auth/AuthErrorBanner';
-import { AuthLayout } from '../components/auth/AuthLayout';
+import { AuthCard, AuthLayout } from '../components/auth/AuthLayout';
 import { AuthSuccessOverlay } from '../components/auth/AuthSuccessOverlay';
 import { AuthTextField, type AuthTextInputRef } from '../components/auth/AuthTextField';
 import { DemoNote } from '../components/auth/DemoNote';
-import { FestiveButton } from '../components/auth/FestiveButton';
-import { LoginCard } from '../components/auth/LoginCard';
-import { NewYearBackdrop } from '../components/auth/NewYearBackdrop';
+import { Button } from '../components/Button';
 import { OtpHelper } from '../components/auth/OtpHelper';
 import { OtpInput, type OtpInputRef } from '../components/auth/OtpInput';
 import { OtpTargetBox } from '../components/auth/OtpTargetBox';
@@ -34,9 +31,7 @@ import { formatPhoneInput, phoneDigitCount } from '../lib/phone';
 import type { RootStackParamList } from '../navigation/types';
 import { useAuthStore } from '../store/auth';
 import { useOnboardingStore } from '../store/onboarding';
-import { festiveGlass, festiveTokens } from '../theme/festive';
-import { ThemeContext, themeVars, useTheme } from '../theme/ThemeContext';
-import type { ThemeContextValue } from '../theme/types';
+import { useTheme } from '../theme/ThemeContext';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'Login'>;
 
@@ -47,13 +42,7 @@ const SUCCESS_NAVIGATION_DELAY_MS = 750;
 
 export function LoginScreen({ navigation }: Props) {
   const { t } = useTranslation();
-  const appTheme = useTheme();
-  // Yangi yil palitrasi: faqat login ekranida global theme ustidan qo'llanadi.
-  const colors = festiveTokens;
-  const festiveTheme = useMemo<ThemeContextValue>(
-    () => ({ ...appTheme, mode: 'dark', resolved: 'dark', colors: festiveTokens, glass: festiveGlass }),
-    [appTheme],
-  );
+  const { colors } = useTheme();
   const motion = useAuthMotion();
 
   const login = useAuthStore((state) => state.login);
@@ -311,21 +300,16 @@ export function LoginScreen({ navigation }: Props) {
   const showOtpField = method === 'otp' && otpStep === 'code';
 
   return (
-    <ThemeContext.Provider value={festiveTheme}>
-      <View className="flex-1" style={themeVars(festiveTokens)}>
-        <StatusBar style="light" />
-        <NewYearBackdrop dark={appTheme.resolved === 'dark'} />
+    <View className="flex-1">
         <AuthLayout
           motion={motion}
           onBack={goBack}
           backTestID="login-back"
           showLogo
-          festive
-          badge={t('auth.newYearBadge')}
-          title={t('auth.newYearGreeting')}
+          title={t('auth.title')}
           subtitle={t('auth.subtitle')}
         >
-        <LoginCard motion={motion}>
+        <AuthCard motion={motion}>
           <View
             className="mb-[18px] flex-row rounded-pill p-[4px]"
             accessibilityRole="tablist"
@@ -519,7 +503,8 @@ export function LoginScreen({ navigation }: Props) {
 
           <AuthErrorBanner testID="login-banner" message={bannerMessage} />
 
-          <FestiveButton
+          <Button
+            size="lg"
             testID={
               method === 'password'
                 ? 'login-submit'
@@ -539,7 +524,7 @@ export function LoginScreen({ navigation }: Props) {
           />
 
           <DemoNote />
-        </LoginCard>
+        </AuthCard>
 
         <View className="mt-[18px] flex-row items-center justify-center">
           <Text className="text-[13px] text-muted">{t('auth.noAccount')}</Text>
@@ -586,11 +571,9 @@ export function LoginScreen({ navigation }: Props) {
 
         <AuthSuccessOverlay
           visible={success}
-          festive
           title={t('auth.successTitle')}
           subtitle={t('auth.successSubtitle')}
         />
-      </View>
-    </ThemeContext.Provider>
+    </View>
   );
 }

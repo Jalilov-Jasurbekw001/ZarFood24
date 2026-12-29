@@ -33,7 +33,7 @@ export function Chip({ label, icon, active = false, onPress }: Props) {
       <View className="items-center" style={{ width: 80 }}>
         <GlassContainer
           tone={active ? 'accent' : 'default'}
-          radius={RADIUS.pill}
+          radius={RADIUS.md}
           padding={0}
           style={{ width: 64, height: 64 }}
         >
@@ -43,7 +43,7 @@ export function Chip({ label, icon, active = false, onPress }: Props) {
         </GlassContainer>
         <Text
           numberOfLines={2}
-          className="mt-[8px] text-center text-[11px]"
+          className="mt-[8px] text-center text-[12px]"
           style={{
             minHeight: 28,
             lineHeight: 14,

@@ -2,6 +2,8 @@ import { useEffect } from 'react';
 import { View } from 'react-native';
 import Animated, {
   Easing,
+  ReduceMotion,
+  cancelAnimation,
   useAnimatedStyle,
   useSharedValue,
   withRepeat,
@@ -23,7 +25,10 @@ export function Skeleton({ width, height = 14, radius = 6, className }: Props) {
       withTiming(1, { duration: 800, easing: Easing.inOut(Easing.ease) }),
       -1,
       true,
+      undefined,
+      ReduceMotion.System,
     );
+    return () => cancelAnimation(opacity);
   }, [opacity]);
 
   const animatedStyle = useAnimatedStyle(() => ({ opacity: opacity.value }));

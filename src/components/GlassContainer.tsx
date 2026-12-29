@@ -85,7 +85,7 @@ export function GlassContainer({
   appearance = 'theme',
   flat = false,
   shadow = false,
-  highlight = true,
+  highlight = false,
   tint,
   className,
   style,
@@ -98,7 +98,7 @@ export function GlassContainer({
   const radius = borderRadius ?? radiusProp ?? RADIUS.lg;
   const intensity = intensityProp ?? blurProp ?? glass.blur;
   // Android modal oynasida blurTarget topilmaydi — tint bilan cheklanamiz.
-  const withBlur = !flat && intensity > 0 && !(Platform.OS === 'android' && inModal);
+  const withBlur = !flat && glass.blur > 0 && intensity > 0 && !(Platform.OS === 'android' && inModal);
 
   const backgroundColor =
     tone === 'accent' ? glass.accentBg : tone === 'strong' ? glass.bgStrong : glass.bg;
@@ -123,7 +123,7 @@ export function GlassContainer({
           shadowOpacity: glass.shadowOpacity,
           shadowRadius: glass.shadowRadius,
           shadowOffset: { width: 0, height: glass.shadowOffsetY },
-          elevation: 8,
+          elevation: 2,
         },
         style,
       ]}

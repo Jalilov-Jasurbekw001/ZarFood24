@@ -58,7 +58,7 @@ export function ConfirmationScreen() {
           <View className="h-[88px] w-[88px] items-center justify-center rounded-pill bg-good-soft">
             <Ionicons name="checkmark" size={44} color={colors.good} />
           </View>
-          <Text className="mt-[16px] font-bold text-[20px] text-ink">
+          <Text className="mt-[16px] font-bold text-[26px] text-center text-ink">
             {t('confirmation.title')}
           </Text>
           <Text numberOfLines={1} className="mt-[6px] text-[13px] text-muted">

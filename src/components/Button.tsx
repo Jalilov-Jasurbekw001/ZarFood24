@@ -1,6 +1,5 @@
 import { ActivityIndicator, Pressable, View } from 'react-native';
 import { Text } from './Text';
-import { LinearGradient } from 'expo-linear-gradient';
 
 import { useTheme } from '../theme/ThemeContext';
 import { RADIUS } from '../theme/tokens';
@@ -60,10 +59,10 @@ export function Button({
         backgroundColor: primary && !inactive ? colors.brand : 'transparent',
         // Soya faqat faol asosiy (orange) tugmada — ghost/danger/o'chiq tugmalar soyasiz.
         shadowColor: primary ? colors.brand : glass.shadowColor,
-        shadowOpacity: primary && !inactive ? 0.34 : 0,
-        shadowRadius: primary && !inactive ? 20 : 0,
-        shadowOffset: { width: 0, height: primary && !inactive ? 10 : 0 },
-        elevation: primary && !inactive ? 8 : 0,
+        shadowOpacity: primary && !inactive ? 0.12 : 0,
+        shadowRadius: primary && !inactive ? 8 : 0,
+        shadowOffset: { width: 0, height: primary && !inactive ? 4 : 0 },
+        elevation: primary && !inactive ? 3 : 0,
       }}
     >
       <Pressable
@@ -77,6 +76,7 @@ export function Button({
           // matn qirqilib ketmaydi (webda font-scale doim 1.0).
           minHeight: HEIGHT[size],
           paddingHorizontal: PADDING_X[size],
+          paddingVertical: 10,
           borderRadius: RADIUS.md,
           overflow: 'hidden',
           alignItems: 'center',
@@ -88,32 +88,10 @@ export function Button({
           transform: [{ scale: pressed && !inactive ? 0.985 : 1 }],
         })}
       >
-        {primary ? (
-          <>
-            <LinearGradient
-              colors={[colors.brand, colors.brandDeep]}
-              start={{ x: 0, y: 0 }}
-              end={{ x: 1, y: 1 }}
-              style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0 }}
-            />
-            <View
-              pointerEvents="none"
-              style={{
-                position: 'absolute',
-                top: 0,
-                left: 0,
-                right: 0,
-                height: 1,
-                backgroundColor: 'rgba(255, 255, 255, 0.35)',
-              }}
-            />
-          </>
-        ) : null}
-
         {loading ? (
           <ActivityIndicator size="small" color={labelColor} />
         ) : (
-          <Text numberOfLines={1} className={`font-semibold ${LABEL[size]}`} style={{ color: labelColor }}>
+          <Text className={`font-semibold ${LABEL[size]}`} style={{ color: labelColor, textAlign: 'center' }}>
             {label}
           </Text>
         )}

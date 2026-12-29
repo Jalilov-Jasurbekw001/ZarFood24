@@ -139,6 +139,11 @@ export const ru: typeof uz = {
     ichimlik: 'Напитки',
   },
   home: {
+    selectAddress: 'Выберите адрес доставки',
+    discoverTitle: 'Что закажем сегодня?',
+    discoverSubtitle: 'Любимые блюда и рестораны',
+    discoverAction: 'Смотреть меню',
+    categoryTitle: 'Категории',
     popular: 'Популярные рестораны',
     popularSubtitle: 'Любимый выбор клиентов',
     popularBadge: 'Популярное',

@@ -2,346 +2,121 @@ import { Ionicons } from '@expo/vector-icons';
 import type { BottomTabNavigationProp } from '@react-navigation/bottom-tabs';
 import { useNavigation, type CompositeNavigationProp } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
-import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Pressable, RefreshControl, ScrollView, View } from 'react-native';
-import { Text } from '../components/Text';
+import { Pressable, ScrollView, View } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
-
 import { CartButton } from '../components/CartButton';
 import { CartDrawer } from '../components/CartDrawer';
-import { EmptyState } from '../components/EmptyState';
-import { GlassContainer } from '../components/GlassContainer';
 import { NotificationButton } from '../components/NotificationButton';
 import { NotificationsSheet } from '../components/NotificationsSheet';
 import { PopularRestaurantCard } from '../components/PopularRestaurantCard';
-import { PressableScale } from '../components/PressableScale';
 import { RemoteImage } from '../components/RemoteImage';
-import { RestaurantCard } from '../components/RestaurantCard';
-import { Skeleton } from '../components/Skeleton';
+import { Text } from '../components/Text';
+import { useState } from 'react';
 import { light } from '../lib/haptics';
 import { NOTIFICATIONS } from '../mock/notifications';
-import { DISHES, RESTAURANTS, type Restaurant } from '../mock/restaurants';
+import { CATEGORIES, DISHES, RESTAURANTS } from '../mock/restaurants';
 import type { RootStackParamList, TabParamList } from '../navigation/types';
 import { selectCount, useCartStore } from '../store/cart';
+import { useCheckoutStore } from '../store/checkout';
 import { useNotificationsStore } from '../store/notifications';
 import { useTheme } from '../theme/ThemeContext';
-import { RADIUS } from '../theme/tokens';
-import { getTopRestaurants } from '../utils/restaurants';
+import { CATEGORY_ICONS, getTopRestaurants } from '../utils/restaurants';
 
-const LOAD_DELAY = 600;
-const REFRESH_DELAY = 800;
-const promoDish = DISHES[0];
-
-type HomeNavigationProp = CompositeNavigationProp<
+type Nav = CompositeNavigationProp<
   BottomTabNavigationProp<TabParamList, 'Home'>,
   NativeStackNavigationProp<RootStackParamList>
 >;
-
-/** Yuklanish holati: hero karta + ikkita qator karta skeleti. */
-function PopularSkeleton() {
-  return (
-    <View className="mt-[16px] gap-[12px] px-[16px]">
-      <Skeleton width="100%" height={190} radius={RADIUS.lg} />
-      <Skeleton width="100%" height={122} radius={RADIUS.lg} />
-      <Skeleton width="100%" height={122} radius={RADIUS.lg} />
-    </View>
-  );
-}
+const featured = getTopRestaurants(RESTAURANTS, 3);
 
 export function HomeScreen() {
   const { t } = useTranslation();
-  const { colors, glass, resolved } = useTheme();
+  const { colors } = useTheme();
+  const navigation = useNavigation<Nav>();
   const insets = useSafeAreaInsets();
-  const navigation = useNavigation<HomeNavigationProp>();
-  const [loading, setLoading] = useState(true);
-  const [refreshing, setRefreshing] = useState(false);
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [notificationsOpen, setNotificationsOpen] = useState(false);
   const cartCount = useCartStore(selectCount);
-  const readNotificationIds = useNotificationsStore((state) => state.readIds);
-  const unreadCount = NOTIFICATIONS.filter(
-    (item) => !readNotificationIds.includes(item.id),
-  ).length;
-  const [restaurants, setRestaurants] = useState<Restaurant[]>([]);
+  const address = useCheckoutStore((state) => state.address);
+  const readIds = useNotificationsStore((state) => state.readIds);
+  const unreadCount = NOTIFICATIONS.filter((item) => !readIds.includes(item.id)).length;
 
-  useEffect(() => {
-    const timer = setTimeout(() => {
-      setRestaurants(RESTAURANTS);
-      setLoading(false);
-    }, LOAD_DELAY);
-    return () => clearTimeout(timer);
-  }, []);
-
-  const onRefresh = useCallback(() => {
-    setRefreshing(true);
-    setTimeout(() => {
-      setRestaurants(RESTAURANTS);
-      setRefreshing(false);
-    }, REFRESH_DELAY);
-  }, []);
-
-  const onRetry = useCallback(() => {
-    setLoading(true);
-    setTimeout(() => {
-      setRestaurants(RESTAURANTS);
-      setLoading(false);
-    }, LOAD_DELAY);
-  }, []);
-
-  const isEmpty = !loading && restaurants.length === 0;
-  const dailyOffer = restaurants.find((item) => item.tags.includes('discount'));
-
-  /** Bosh sahifada faqat eng mashhur 3 ta restoran — qolganlari Search tabida. */
-  const popular = useMemo(() => getTopRestaurants(restaurants, 3), [restaurants]);
-
-  const openAllRestaurants = useCallback(() => {
-    light();
-    navigation.navigate('Search');
-  }, [navigation]);
-
-  /** Promo bannerdagi kichik CTA — chegirmali restoran menyusini ochadi. */
-  const openPromo = useCallback(() => {
-    if (!dailyOffer) return;
-    light();
-    navigation.navigate('Restaurant', { restaurantId: dailyOffer.id });
-  }, [dailyOffer, navigation]);
-
-  const openRestaurant = useCallback(
-    (restaurantId: string) => {
-      navigation.navigate('Restaurant', { restaurantId });
-    },
-    [navigation],
-  );
-
+  const openSearch = () => { light(); navigation.navigate('Search'); };
   return (
     <SafeAreaView edges={['top']} className="flex-1">
-      <ScrollView overScrollMode="never"
-        showsVerticalScrollIndicator={false}
-        // Floating tab bar bu joyda turadi: balandligi 72 + pastki inset + 16 bo'shliq.
-        contentContainerStyle={{ paddingBottom: 88 + Math.max(insets.bottom, 16) }}
-        refreshControl={
-          <RefreshControl
-            refreshing={refreshing}
-            onRefresh={onRefresh}
-            tintColor={colors.brand}
-            colors={[colors.brand]}
-          />
-        }
-      >
-        <View className="px-[16px] pt-[8px]">
+      <ScrollView showsVerticalScrollIndicator={false} overScrollMode="never"
+        contentContainerStyle={{ paddingBottom: 96 + Math.max(insets.bottom, 16) }}>
+        <View style={{ paddingHorizontal: 16, paddingTop: 14 }}>
           <View className="flex-row items-center justify-between">
-            <View className="mr-[8px] flex-1">
-              <Text numberOfLines={1} ellipsizeMode="tail" className="font-bold text-[20px] text-ink">
-                {t('onboarding.wordmark')}
-                <Text style={{ color: resolved === 'dark' ? colors.brand : colors.brandInk }}>
-                  {t('onboarding.wordmarkAccent')}
-                </Text>
+            <View className="flex-1 mr-[10px]">
+              <Text className="font-bold text-[25px] text-ink" style={{ letterSpacing: -1 }}>
+                {t('onboarding.wordmark')}<Text style={{ color: colors.brandInk }}>{t('onboarding.wordmarkAccent')}</Text>
               </Text>
-
-              <Pressable
-                onPress={() => light()}
-                accessibilityRole="button"
-                accessibilityLabel={t('home.address')}
-                hitSlop={8}
-                className="mt-[4px] flex-row items-center"
-              >
-                <Ionicons name="location-sharp" size={13} color={colors.muted} />
-                <Text
-                  numberOfLines={1}
-                  ellipsizeMode="tail"
-                  className="mx-[4px] shrink text-[12px] text-muted"
-                >
-                  {t('home.address')}
-                </Text>
-                <Ionicons name="chevron-down" size={13} color={colors.muted} />
+              <Pressable onPress={() => { light(); navigation.navigate('Profile'); }}
+                accessibilityRole="button" accessibilityLabel={t('profile.addresses')}
+                style={{ flexDirection: 'row', alignItems: 'center', minHeight: 44, gap: 5 }}>
+                <Ionicons name="location-outline" size={17} color={colors.brandInk} />
+                <Text numberOfLines={1} className="flex-1 font-medium text-[13px] text-muted">{address.trim() || t('home.selectAddress')}</Text>
+                <Ionicons name="chevron-down" size={14} color={colors.muted} />
               </Pressable>
             </View>
-
-            <View className="flex-row items-center">
-              <NotificationButton
-                count={unreadCount}
-                onPress={() => {
-                  light();
-                  setNotificationsOpen(true);
-                }}
-              />
-              <View className="ml-[8px]">
-                <CartButton
-                  count={cartCount}
-                  onPress={() => {
-                    light();
-                    setDrawerOpen(true);
-                  }}
-                />
-              </View>
+            <View className="flex-row items-center" style={{ gap: 8 }}>
+              <NotificationButton count={unreadCount} onPress={() => { light(); setNotificationsOpen(true); }} />
+              <CartButton count={cartCount} onPress={() => { light(); setDrawerOpen(true); }} />
             </View>
           </View>
 
-          <View className="mt-[16px]">
-            <GlassContainer tone="accent" radius={RADIUS.lg} padding={16} shadow>
-              <View className="flex-row items-center justify-between">
-                <View className="flex-1 pr-[16px]">
-                  <Text numberOfLines={2} className="font-bold text-[18px] text-ink">
-                    {t('home.promoTitle')}
-                  </Text>
-                  <Text numberOfLines={1} className="mt-[8px] text-[13px] text-muted">
-                    {t('home.promoSubtitle')}
-                  </Text>
-                  <Pressable
-                    onPress={openPromo}
-                    accessibilityRole="button"
-                    accessibilityLabel={t('home.promoAction')}
-                    hitSlop={8}
-                    className="mt-[16px] h-[44px] flex-row items-center self-start rounded-pill bg-brand px-[16px]"
-                  >
-                    <Text
-                      numberOfLines={1}
-                      className="font-semibold text-[12px]"
-                      style={{ color: colors.onBrand }}
-                    >
-                      {t('home.promoAction')}
-                    </Text>
-                    <Ionicons
-                      name="arrow-forward"
-                      size={12}
-                      color={colors.onBrand}
-                      style={{ marginLeft: 8 }}
-                    />
-                  </Pressable>
+          <Pressable onPress={openSearch} accessibilityRole="button" accessibilityLabel={t('search.placeholder')}
+            style={{ minHeight: 54, borderRadius: 18, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.line, flexDirection: 'row', alignItems: 'center', paddingHorizontal: 16, gap: 12, marginTop: 8 }}>
+            <Ionicons name="search-outline" size={22} color={colors.muted} />
+            <Text className="flex-1 text-[14px] text-muted">{t('search.placeholder')}</Text>
+            <Ionicons name="arrow-forward" size={18} color={colors.brandInk} />
+          </Pressable>
+
+          <View style={{ flexDirection: 'row', alignItems: 'center', backgroundColor: colors.brandSoft, borderRadius: 24, padding: 16, marginTop: 18, gap: 12 }}>
+            <View className="flex-1">
+              <Text className="font-bold text-[23px] text-ink" style={{ letterSpacing: -0.5 }}>{t('home.discoverTitle')}</Text>
+              <Text className="mt-[6px] text-[13px] text-muted" style={{ lineHeight: 19 }}>{t('home.discoverSubtitle')}</Text>
+              <Pressable onPress={openSearch} accessibilityRole="button"
+                style={{ marginTop: 14, paddingHorizontal: 14, paddingVertical: 10, minHeight: 44, alignSelf: 'flex-start', flexDirection: 'row', alignItems: 'center', gap: 8, backgroundColor: colors.brand, borderRadius: 14 }}>
+                <Text className="font-semibold text-[13px]" style={{ color: colors.onBrand }}>{t('home.discoverAction')}</Text>
+                <Ionicons name="arrow-forward" size={15} color={colors.onBrand} />
+              </Pressable>
+            </View>
+            {DISHES[0] ? <RemoteImage uri={DISHES[0].image} style={{ width: 100, height: 116, borderRadius: 20 }} iconSize={26} /> : null}
+          </View>
+
+          <Text className="mt-[26px] mb-[12px] font-bold text-[20px] text-ink" style={{ letterSpacing: -0.4 }}>{t('home.categoryTitle')}</Text>
+          <View style={{ flexDirection: 'row', alignItems: 'flex-start', gap: 8 }}>
+            {CATEGORIES.map((category) => (
+              <Pressable key={category} onPress={() => { light(); navigation.navigate('Restaurants', { category }); }}
+                accessibilityRole="button" accessibilityLabel={t(`categories.${category}`)} style={{ flex: 1, minWidth: 0, alignItems: 'center', gap: 8 }}>
+                <View style={{ width: '100%', aspectRatio: 1, maxWidth: 80, borderRadius: 20, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.line, alignItems: 'center', justifyContent: 'center' }}>
+                  <Ionicons name={CATEGORY_ICONS[category]} size={26} color={colors.brandInk} />
                 </View>
-                <RemoteImage
-                  uri={promoDish.image}
-                  style={{
-                    width: 72,
-                    height: 72,
-                    borderRadius: 36,
-                    borderWidth: 1,
-                    borderColor: glass.borderStrong,
-                  }}
-                  iconSize={20}
-                />
-              </View>
-            </GlassContainer>
+                <Text className="text-center font-medium text-[11px] text-ink" style={{ lineHeight: 15 }}>{t(`categories.${category}`)}</Text>
+              </Pressable>
+            ))}
+          </View>
+
+          <View className="mt-[28px] mb-[12px] flex-row items-center justify-between">
+            <Text className="flex-1 mr-[8px] font-bold text-[20px] text-ink" style={{ letterSpacing: -0.4 }}>{t('home.popular')}</Text>
+            <Pressable onPress={() => navigation.navigate('Restaurants')} accessibilityRole="button"
+              style={{ flexDirection: 'row', alignItems: 'center', minHeight: 44, gap: 4 }}>
+              <Text style={{ color: colors.brandInk }} className="font-semibold text-[13px]">{t('home.all')}</Text>
+              <Ionicons name="arrow-forward" size={15} color={colors.brandInk} />
+            </Pressable>
+          </View>
+          <View style={{ gap: 12 }}>
+            {featured.map((restaurant, index) => (
+              <PopularRestaurantCard key={restaurant.id} restaurant={restaurant} rank={index + 1}
+                onPress={() => navigation.navigate('Restaurant', { restaurantId: restaurant.id })} />
+            ))}
           </View>
         </View>
-
-        {isEmpty ? (
-          <EmptyState
-            icon="storefront-outline"
-            title={t('home.emptyTitle')}
-            text={t('home.emptyText')}
-            actionLabel={t('common.retry')}
-            onAction={onRetry}
-          />
-        ) : (
-          <>
-            <View className="mt-[24px] flex-row items-center justify-between px-[16px]">
-              <View className="flex-1 flex-row items-center pr-[8px]">
-                <View
-                  style={{
-                    width: 36,
-                    height: 36,
-                    borderRadius: 12,
-                    backgroundColor: colors.brand,
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                    marginRight: 10,
-                    shadowColor: colors.brand,
-                    shadowOpacity: 0.35,
-                    shadowRadius: 10,
-                    shadowOffset: { width: 0, height: 4 },
-                    elevation: 6,
-                  }}
-                >
-                  <Ionicons name="flame" size={18} color={colors.onBrand} />
-                </View>
-                <View className="flex-1">
-                  <Text className="font-bold text-[17px] text-ink">{t('home.popular')}</Text>
-                  {loading ? null : (
-                    <Text numberOfLines={1} className="mt-[1px] text-[12px] text-muted">
-                      {t('home.popularSubtitle')}
-                    </Text>
-                  )}
-                </View>
-              </View>
-              <PressableScale
-                onPress={openAllRestaurants}
-                scale={0.94}
-                accessibilityRole="button"
-                accessibilityLabel={t('home.all')}
-                hitSlop={6}
-                style={{
-                  backgroundColor: colors.brandSoft,
-                  height: 40,
-                  borderRadius: RADIUS.pill,
-                  flexDirection: 'row',
-                  alignItems: 'center',
-                  paddingHorizontal: 14,
-                }}
-              >
-                <Text className="font-semibold text-[13px]" style={{ color: colors.brandInk }}>
-                  {t('home.all')}
-                </Text>
-                <Ionicons name="arrow-forward" size={13} color={colors.brandInk} style={{ marginLeft: 4 }} />
-              </PressableScale>
-            </View>
-
-            {loading ? (
-              <PopularSkeleton />
-            ) : (
-              <View className="mt-[16px] gap-[12px] px-[16px]">
-                {popular[0] ? (
-                  <PopularRestaurantCard
-                    restaurant={popular[0]}
-                    rank={1}
-                    onPress={() => openRestaurant(popular[0].id)}
-                  />
-                ) : null}
-                {popular.slice(1).map((item, index) => (
-                  <PopularRestaurantCard
-                    key={item.id}
-                    restaurant={item}
-                    rank={index + 2}
-                    onPress={() => openRestaurant(item.id)}
-                  />
-                ))}
-              </View>
-            )}
-
-            {dailyOffer ? (
-              <View className="mt-[24px] px-[16px]">
-                <Text className="font-semibold text-[16px] text-ink">{t('home.dailyOffer')}</Text>
-                <View className="mt-[16px]">
-                  <RestaurantCard
-                    restaurant={dailyOffer}
-                    variant="row"
-                    onPress={() =>
-                      navigation.navigate('Restaurant', {
-                        restaurantId: dailyOffer.id,
-                      })
-                    }
-                  />
-                  <View className="absolute left-[8px] top-[8px] rounded-pill bg-brand px-[8px] py-[4px]">
-                    <Text
-                      numberOfLines={1}
-                      className="font-semibold text-[11px]"
-                      style={{ color: colors.onBrand }}
-                    >
-                      {t('home.discount')}
-                    </Text>
-                  </View>
-                </View>
-              </View>
-            ) : null}
-          </>
-        )}
       </ScrollView>
       <CartDrawer open={drawerOpen} onClose={() => setDrawerOpen(false)} />
-      <NotificationsSheet
-        open={notificationsOpen}
-        onClose={() => setNotificationsOpen(false)}
-      />
+      <NotificationsSheet open={notificationsOpen} onClose={() => setNotificationsOpen(false)} />
     </SafeAreaView>
   );
 }

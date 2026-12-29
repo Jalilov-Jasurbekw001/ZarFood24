@@ -1,7 +1,6 @@
 import { Ionicons } from '@expo/vector-icons';
 import { useNavigation } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
-import { LinearGradient } from 'expo-linear-gradient';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
@@ -29,7 +28,6 @@ import { useNow } from '../lib/useNow';
 import { RESTAURANTS } from '../mock/restaurants';
 import type { RootStackParamList } from '../navigation/types';
 import {
-  FREE_DELIVERY_FROM,
   MAX_LINE_QTY,
   selectDeliveryFee,
   selectItemsTotal,
@@ -58,9 +56,6 @@ const CLOSE_DISTANCE = 120;
 const COMPACT_HEIGHT = 700;
 /** Planshet/katta ekranda panel shu kenglikdan oshmaydi. */
 const MAX_PANEL_WIDTH = 560;
-/** Bitta progress chizig'ining noldan katta ko'rinadigan ulushi. */
-const MIN_PROGRESS_FILL = 0.05;
-
 const styles = StyleSheet.create({
   /** Kichik ghost tugma ("Tozalash"). */
   ghostBtn: {
@@ -186,12 +181,6 @@ export function CartDrawer({ open, onClose }: Props) {
   const total = itemsTotal + deliveryFee;
   const itemCount = validLines.reduce((sum, line) => sum + line.qty, 0);
   const isEmpty = validLines.length === 0;
-
-  /** Bepul yetkazish holati. */
-  const freeDeliveryProgress = Math.min(1, itemsTotal / FREE_DELIVERY_FROM);
-  const freeDeliveryRemaining = Math.max(0, FREE_DELIVERY_FROM - itemsTotal);
-  const freeDeliveryDone = freeDeliveryRemaining <= 0;
-  const progressFill = Math.max(freeDeliveryProgress, MIN_PROGRESS_FILL);
 
   /** Yopilish animatsiyasi tugagach modalni yashiradi (qayta ochilgan bo'lsa — emas). */
   const handleClosed = useCallback(() => {
@@ -438,99 +427,12 @@ export function CartDrawer({ open, onClose }: Props) {
                       paddingBottom: 6,
                     }}
                   >
-                    {/* Bepul yetkazish kartasi */}
-                    <View
-                      style={[
-                        styles.itemCard,
-                        {
-                          borderRadius: RADIUS.lg,
-                          borderColor: freeDeliveryDone ? glass.border : glass.accentBorder,
-                          backgroundColor: freeDeliveryDone
-                            ? colors.goodSoft
-                            : glass.accentBg,
-                          padding: compact ? 10 : 12,
-                        },
-                      ]}
-                    >
-                      <View className="flex-row items-center">
-                        {freeDeliveryDone ? (
-                          <View
-                            className="h-[40px] w-[40px] items-center justify-center rounded-pill"
-                            style={{ backgroundColor: colors.good }}
-                          >
-                            <Ionicons name="checkmark" size={22} color={colors.white} />
-                          </View>
-                        ) : (
-                          <View
-                            className="h-[40px] w-[40px] overflow-hidden rounded-pill"
-                            style={{ backgroundColor: colors.brand }}
-                          >
-                            <LinearGradient
-                              colors={[colors.brand, colors.brandDeep]}
-                              start={{ x: 0, y: 0 }}
-                              end={{ x: 1, y: 1 }}
-                              style={StyleSheet.absoluteFill}
-                            />
-                            <View className="flex-1 items-center justify-center">
-                              <Ionicons name="bicycle" size={20} color={colors.onBrand} />
-                            </View>
-                          </View>
-                        )}
-                        <View className="ml-[12px] flex-1">
-                          {freeDeliveryDone ? (
-                            <Text
-                              numberOfLines={1}
-                              className="font-semibold text-[14px]"
-                              style={{ color: colors.good }}
-                            >
-                              {t('cart.freeDeliveryReached')}
-                            </Text>
-                          ) : (
-                            <>
-                              <Text numberOfLines={1} className="text-[12px] text-muted">
-                                {t('cart.freeDeliveryUntil')}
-                              </Text>
-                              <Text
-                                numberOfLines={1}
-                                className="mt-[2px] font-bold text-[14px]"
-                                style={{ color: colors.brandInk }}
-                              >
-                                {t('cart.freeDeliveryLeft', {
-                                  amount: formatSum(freeDeliveryRemaining, locale),
-                                })}
-                              </Text>
-                            </>
-                          )}
-                        </View>
-                        {!freeDeliveryDone ? (
-                          <View className="ml-[8px] rounded-pill px-[8px] py-[3px]" style={{ backgroundColor: glass.bg }}>
-                            <Text className="font-semibold text-[11px] text-muted">
-                              {`${Math.round(freeDeliveryProgress * 100)}%`}
-                            </Text>
-                          </View>
-                        ) : null}
+                    <View style={[styles.itemCard, { borderColor: colors.line, padding: 12, backgroundColor: colors.surface, flexDirection: 'row', alignItems: 'center', gap: 12 }]}>
+                      <View style={{ width: 44, height: 44, borderRadius: 14, backgroundColor: colors.brandSoft, alignItems: 'center', justifyContent: 'center' }}>
+                        <Ionicons name="bicycle-outline" size={23} color={colors.brandInk} />
                       </View>
-                      {freeDeliveryDone ? null : (
-                        <View
-                          style={[
-                            styles.track,
-                            {
-                              marginTop: compact ? 9 : 11,
-                              backgroundColor: glass.borderStrong,
-                            },
-                          ]}
-                        >
-                          <View style={{ flex: progressFill, overflow: 'hidden' }}>
-                            <LinearGradient
-                              colors={[colors.brandDeep, colors.brand]}
-                              start={{ x: 0, y: 0 }}
-                              end={{ x: 1, y: 0 }}
-                              style={{ height: 7, borderRadius: RADIUS.pill }}
-                            />
-                          </View>
-                          <View style={{ flex: 1 - progressFill }} />
-                        </View>
-                      )}
+                      <Text className="flex-1 font-medium text-[14px] text-ink">{t('cart.delivery')}</Text>
+                      <Text className="font-bold text-[14px] text-ink">{deliveryFee === 0 ? t('cart.free') : formatSum(deliveryFee, locale)}</Text>
                     </View>
 
                     {/* Restoran nomi — ixcham chip */}

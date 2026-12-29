@@ -187,7 +187,7 @@ export function TrackingScreen() {
         <View className="flex-row items-center justify-between">
           <Text
             numberOfLines={1}
-            className="mr-[8px] flex-1 font-bold text-[18px] text-ink"
+            className="mr-[8px] flex-1 font-bold text-[22px] text-ink"
           >
             {t('status.eta', { min: etaLeft })}
           </Text>

@@ -1,6 +1,6 @@
 import { Ionicons } from '@expo/vector-icons';
 import { Image } from 'expo-image';
-import { useState } from 'react';
+import { memo, useState } from 'react';
 import type { ImageStyle, StyleProp, ViewStyle } from 'react-native';
 import { View } from 'react-native';
 
@@ -14,7 +14,7 @@ type Props = {
 };
 
 /** expo-image + xato bo'lsa sunken fon va restaurant ikonkasi. */
-export function RemoteImage({ uri, style, iconSize = 22, transition = 150 }: Props) {
+export const RemoteImage = memo(function RemoteImage({ uri, style, iconSize = 22, transition = 150 }: Props) {
   const { colors } = useTheme();
   // Xato bo'lgan manzil saqlanadi: `uri` o'zgarsa xato holati o'zi tiklanadi.
   const [failedUri, setFailedUri] = useState<string | null>(null);
@@ -36,8 +36,10 @@ export function RemoteImage({ uri, style, iconSize = 22, transition = 150 }: Pro
       source={{ uri }}
       style={style as StyleProp<ImageStyle>}
       contentFit="cover"
+      cachePolicy="disk"
+      recyclingKey={uri}
       transition={transition}
       onError={() => setFailedUri(uri)}
     />
   );
-}
+});

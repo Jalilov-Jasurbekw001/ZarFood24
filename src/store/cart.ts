@@ -113,20 +113,13 @@ export const selectItemsTotal = (state: CartSlice, unitPrice: UnitPriceFn): numb
 /** Restoran ko'rsatilmagan bo'lsa ishlatiladigan standart yetkazish narxi. */
 export const DEFAULT_DELIVERY_FEE = 8000;
 
-/** Shu summadan boshlab yetkazish bepul. */
-export const FREE_DELIVERY_FROM = 150000;
-
-/**
- * deliveryFee(restaurant): savat bo'sh bo'lsa 0; itemsTotal >= 150 000 bo'lsa bepul;
- * restoran berilmasa standart 8 000. unitPrice berilmasa bepul chegara hisoblanmaydi.
- */
+/** Restaurant-specific fixed delivery tariff; no automatic threshold discount. */
 export const selectDeliveryFee = (
   state: CartSlice,
   restaurant: { deliveryFee: number } | null,
-  unitPrice?: UnitPriceFn,
+  _unitPrice?: UnitPriceFn,
 ): number => {
   if (state.lines.length === 0) return 0;
-  if (unitPrice && selectItemsTotal(state, unitPrice) >= FREE_DELIVERY_FROM) return 0;
   return restaurant ? restaurant.deliveryFee : DEFAULT_DELIVERY_FEE;
 };
 

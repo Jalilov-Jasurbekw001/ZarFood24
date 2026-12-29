@@ -108,9 +108,7 @@ export function ProfileScreen() {
 
   const checkoutPhone = useCheckoutStore((state) => state.phone);
   const address = useCheckoutStore((state) => state.address);
-  const payMethod = useCheckoutStore((state) => state.payMethod);
   const setAddress = useCheckoutStore((state) => state.setAddress);
-  const setPayMethod = useCheckoutStore((state) => state.setPayMethod);
   const ordersCount = useOrdersStore((state) => state.orders.length);
   const authUser = useAuthStore((state) => state.user);
   const logout = useAuthStore((state) => state.logout);
@@ -151,16 +149,6 @@ export function ProfileScreen() {
     setAddress(draftAddress.trim());
     setAddressOpen(false);
   };
-
-  const pickPayMethod = () => {
-    light();
-    alert(t('profile.payMethod'), undefined, [
-      { text: t('profile.payCash'), onPress: () => setPayMethod('cash') },
-      { text: t('profile.payCard'), onPress: () => setPayMethod('card') },
-      { text: t('common.cancel'), style: 'cancel' },
-    ]);
-  };
-
 
   /** Tanlov darhol i18n'ga qo'llanadi (store -> i18n) va persist qilinadi. */
   const pickLanguage = () => {
@@ -224,7 +212,7 @@ export function ProfileScreen() {
           paddingBottom: 88 + Math.max(insets.bottom, 16),
         }}
       >
-        <Text className="mb-[16px] font-bold text-[24px] text-ink">{t('nav.profile')}</Text>
+        <Text className="mb-[16px] font-bold text-[28px] tracking-[-0.6px] text-ink">{t('nav.profile')}</Text>
         <GlassCard padding={16} radius={RADIUS.md}>
           <View className="flex-row items-center">
             <View className="h-[56px] w-[56px] items-center justify-center rounded-pill bg-brand-soft">
@@ -296,8 +284,7 @@ export function ProfileScreen() {
           <ListRow
             icon="card-outline"
             label={t('profile.payMethod')}
-            value={payMethod === 'cash' ? t('profile.payCash') : t('profile.payCard')}
-            onPress={pickPayMethod}
+            value={t('profile.payCash')}
           />
           <Divider />
           <ListRow

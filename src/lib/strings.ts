@@ -145,6 +145,11 @@ export const t = {
     ichimlik: 'Ichimliklar',
   },
   home: {
+    selectAddress: 'Yetkazish manzilini tanlang',
+    discoverTitle: 'Bugun nima yeymiz?',
+    discoverSubtitle: 'Sevimli taomlaringiz va restoranlar',
+    discoverAction: 'Menyuni ko‘rish',
+    categoryTitle: 'Kategoriyalar',
     popular: 'Mashhur restoranlar',
     popularSubtitle: 'Mijozlarning sevimli tanlovi',
     popularBadge: 'Mashhur',

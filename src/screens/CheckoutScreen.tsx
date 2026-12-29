@@ -42,7 +42,7 @@ function FieldCard({
 }) {
   return (
     <GlassCard padding={16} style={{ marginTop: 16 }}>
-      <Text className="font-semibold text-[13px] text-muted">{title}</Text>
+      <Text className="font-semibold text-[15px] text-ink">{title}</Text>
       <View className="mt-[8px]">{children}</View>
     </GlassCard>
   );
@@ -150,7 +150,7 @@ export function CheckoutScreen() {
             style={{
               fontFamily: 'Inter_400Regular',
               backgroundColor: colors.sunken,
-              borderRadius: 12,
+              borderRadius: 14,
               paddingHorizontal: 12,
               paddingVertical: 10,
             }}
@@ -187,7 +187,7 @@ export function CheckoutScreen() {
             style={{
               fontFamily: 'Inter_400Regular',
               backgroundColor: colors.sunken,
-              borderRadius: 12,
+              borderRadius: 14,
               paddingHorizontal: 12,
               paddingVertical: 10,
             }}
@@ -222,7 +222,7 @@ export function CheckoutScreen() {
             style={{
               fontFamily: 'Inter_400Regular',
               backgroundColor: colors.sunken,
-              borderRadius: 12,
+              borderRadius: 14,
               paddingHorizontal: 12,
               paddingVertical: 10,
             }}

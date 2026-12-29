@@ -213,7 +213,7 @@ export function SearchScreen() {
   return (
     <View className="flex-1">
       <View style={{ paddingTop: insets.top + 16, paddingHorizontal: 16 }}>
-        <Text className="font-bold text-[24px] text-ink">{t('search.title')}</Text>
+        <Text className="font-bold text-[28px] tracking-[-0.6px] text-ink">{t('search.title')}</Text>
         <Text className="mt-[2px] text-[13px] text-muted">
           {t('home.restaurantsCount', { count: RESTAURANTS.length })}
         </Text>

@@ -56,32 +56,11 @@ export function OnboardingScreen({ navigation }: Props) {
       {/* Ekran har doim qorong'i — status bar ikonkalari oq bo'lishi kerak. */}
       <StatusBar style="light" />
       <LinearGradient
-        colors={['#0F172A', '#070B16', '#0B1220']}
+        colors={['#111827', '#111827', '#1F2937']}
         locations={[0, 0.42, 1]}
         style={StyleSheet.absoluteFill}
         pointerEvents="none"
       />
-
-      <View pointerEvents="none" style={styles.layer}>
-        <LinearGradient
-          colors={['rgba(255, 122, 0, 0.42)', 'rgba(255, 122, 0, 0)']}
-          start={{ x: 0, y: 0 }}
-          end={{ x: 1, y: 1 }}
-          style={[styles.glow, { top: 40, left: -80, width: 280, height: 280 }]}
-        />
-        <LinearGradient
-          colors={['rgba(126, 58, 242, 0.5)', 'rgba(126, 58, 242, 0)']}
-          start={{ x: 1, y: 0 }}
-          end={{ x: 0, y: 1 }}
-          style={[styles.glow, { top: 200, right: -90, width: 260, height: 260 }]}
-        />
-        <LinearGradient
-          colors={['rgba(255, 122, 0, 0.3)', 'rgba(255, 122, 0, 0)']}
-          start={{ x: 0, y: 1 }}
-          end={{ x: 1, y: 0 }}
-          style={[styles.glow, { bottom: -110, left: 40, width: 240, height: 240 }]}
-        />
-      </View>
 
       <SafeAreaView edges={['top', 'bottom']} className="flex-1">
         {/* Kichik ekran yoki katta shriftda kontent kesilmasin — scroll imkoni. */}
@@ -146,7 +125,7 @@ export function OnboardingScreen({ navigation }: Props) {
                     style={StyleSheet.absoluteFill}
                   />
                   <View pointerEvents="none" style={styles.ctaHighlight} />
-                  <Text numberOfLines={1} className="font-semibold text-[16px]" style={{ color: dark.onBrand }}>
+                  <Text className="font-semibold text-[16px]" style={{ color: dark.onBrand }}>
                     {t('onboarding.getStarted')}
                   </Text>
                   <View style={styles.ctaArrow}>
@@ -205,10 +184,10 @@ const styles = StyleSheet.create({
     borderRadius: RADIUS.xl,
     backgroundColor: '#0B1220',
     shadowColor: '#000000',
-    shadowOpacity: 0.55,
-    shadowRadius: 48,
+    shadowOpacity: 0.18,
+    shadowRadius: 12,
     shadowOffset: { width: 0, height: 20 },
-    elevation: 16,
+    elevation: 4,
   },
   artFrame: {
     flex: 1,

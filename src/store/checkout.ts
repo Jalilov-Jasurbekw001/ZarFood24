@@ -31,7 +31,7 @@ export const useCheckoutStore = create<CheckoutState>()(
       setAddress: (address) => set({ address }),
       setPhone: (phone) => set({ phone }),
       setComment: (comment) => set({ comment }),
-      setPayMethod: (payMethod) => set({ payMethod }),
+      setPayMethod: () => set({ payMethod: 'cash' }),
       setCardLast4: (cardLast4) => set({ cardLast4 }),
 
       reset: () => set({ comment: '', cardLast4: '' }),
@@ -40,6 +40,16 @@ export const useCheckoutStore = create<CheckoutState>()(
       name: 'zf-checkout',
       storage: createJSONStorage(() => AsyncStorage),
       // Manzil va telefon keyingi buyurtmada qulay bo'lishi uchun saqlanadi.
+      merge: (persisted, current) => {
+        const saved = persisted as Partial<CheckoutState> | undefined;
+        return {
+          ...current,
+          address: typeof saved?.address === 'string' ? saved.address : current.address,
+          phone: typeof saved?.phone === 'string' ? saved.phone : current.phone,
+          payMethod: 'cash',
+          cardLast4: '',
+        };
+      },
       partialize: (state) => ({
         address: state.address,
         phone: state.phone,

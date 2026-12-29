@@ -284,7 +284,7 @@ export function OrdersScreen() {
         }}
         ListHeaderComponent={
           <>
-            <Text className="mb-[16px] font-bold text-[24px] text-ink">{t('nav.orders')}</Text>
+            <Text className="mb-[16px] font-bold text-[28px] tracking-[-0.6px] text-ink">{t('nav.orders')}</Text>
             {active ? (
             <GlassContainer tone="accent" padding={16} radius={RADIUS.md} className="mb-[8px]">
               <View className="flex-row items-center justify-between">

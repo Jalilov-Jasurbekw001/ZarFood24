@@ -78,7 +78,7 @@ function MenuPill({
 
 export function RestaurantScreen({ route, navigation }: Props) {
   const { t } = useTranslation();
-  const { colors, resolved } = useTheme();
+  const { colors } = useTheme();
   const locale = useLocaleStore((state) => state.locale);
   const insets = useSafeAreaInsets();
   const { restaurantId } = route.params;
@@ -236,7 +236,7 @@ export function RestaurantScreen({ route, navigation }: Props) {
       >
         {loading ? (
           <View>
-            <Skeleton width="100%" height={240} radius={0} />
+            <Skeleton width="100%" height={220} radius={0} />
             <View className="px-[16px] pt-[16px]">
               <Skeleton width={180} height={20} />
               <View className="mt-[16px]">
@@ -268,7 +268,7 @@ export function RestaurantScreen({ route, navigation }: Props) {
             <View>
               <RemoteImage
                 uri={restaurant.image}
-                style={{ width: '100%', height: 240 }}
+                style={{ width: '100%', height: 220 }}
                 iconSize={36}
               />
               <View
@@ -300,15 +300,15 @@ export function RestaurantScreen({ route, navigation }: Props) {
 
             <GlassCard
               padding={16}
-              style={{ marginHorizontal: 16, marginTop: -40, borderRadius: RADIUS.lg }}
+              style={{ marginHorizontal: 16, marginTop: -24, borderRadius: RADIUS.lg }}
               // Dark'da karta rasm ustida shaffof qoladi — matn o'qilishi uchun tint.
-              tint={resolved === 'dark' ? 'rgba(8, 12, 24, 0.78)' : undefined}
+              flat
             >
               <View className="flex-row items-center">
                 <Text
                   numberOfLines={1}
                   ellipsizeMode="tail"
-                  className="mr-[8px] flex-1 font-bold text-[22px] text-ink"
+                  className="mr-[8px] flex-1 font-bold text-[25px] tracking-[-0.4px] text-ink"
                 >
                   {restaurant.name}
                 </Text>

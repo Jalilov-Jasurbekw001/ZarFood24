@@ -144,7 +144,7 @@ export function AuthLayout({
                 <Text
                   className={
                     showLogo
-                      ? 'mt-[14px] text-center font-bold text-[26px] tracking-[-0.6px] text-ink'
+                      ? 'mt-[14px] text-center font-bold text-[28px] tracking-[-0.6px] text-ink'
                       : 'text-center font-bold text-[24px] tracking-[-0.5px] text-ink'
                   }
                   style={festive ? styles.festiveTitle : undefined}
@@ -188,7 +188,7 @@ export function AuthCard({ motion, padded = true, style, children }: CardProps) 
           backgroundColor: glass.bgStrong,
           borderColor: glass.border,
           shadowColor: glass.shadowColor,
-          shadowOpacity: resolved === 'dark' ? 0.4 : 0.14,
+          shadowOpacity: resolved === 'dark' ? 0.15 : 0.06,
         },
         style,
       ]}
@@ -206,8 +206,8 @@ const styles = StyleSheet.create({
     maxWidth: 420,
   },
   iconButton: {
-    width: 42,
-    height: 42,
+    width: 44,
+    height: 44,
     borderRadius: RADIUS.pill,
     borderWidth: 1,
     alignItems: 'center',
@@ -238,10 +238,10 @@ const styles = StyleSheet.create({
     marginTop: 20,
   },
   card: {
-    borderRadius: 28,
+    borderRadius: 24,
     borderWidth: 1,
-    shadowRadius: 30,
-    shadowOffset: { width: 0, height: 14 },
-    elevation: 10,
+    shadowRadius: 12,
+    shadowOffset: { width: 0, height: 4 },
+    elevation: 2,
   },
 });

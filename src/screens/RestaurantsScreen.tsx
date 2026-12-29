@@ -44,7 +44,7 @@ export function RestaurantsScreen({ route, navigation }: Props) {
         horizontal
         showsHorizontalScrollIndicator={false}
         style={{ flexGrow: 0, flexShrink: 0 }}
-        contentContainerStyle={{ paddingHorizontal: 16, paddingTop: 8, gap: 8 }}
+        contentContainerStyle={{ paddingHorizontal: 16, paddingTop: 12, gap: 10 }}
       >
         <Chip
           label={t('home.allCategories')}
@@ -71,7 +71,7 @@ export function RestaurantsScreen({ route, navigation }: Props) {
           paddingHorizontal: 16,
           paddingTop: 16,
           paddingBottom: 32 + insets.bottom,
-          gap: 16,
+          gap: 12,
         }}
         ListHeaderComponent={
           <Text className="text-[13px] text-muted">

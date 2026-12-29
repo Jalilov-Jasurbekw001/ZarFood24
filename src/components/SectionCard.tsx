@@ -14,8 +14,8 @@ export function SectionCard({ title, children, className }: Props) {
     <GlassCard padding={16} className={className}>
       {title ? (
         <Text
-          className="mb-[10px] font-semibold text-[13px] text-muted"
-          style={{ letterSpacing: 0.4 }}
+          className="mb-[10px] font-semibold text-[16px] text-ink"
+          style={{ letterSpacing: -0.2 }}
         >
           {title}
         </Text>

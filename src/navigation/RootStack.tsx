@@ -39,6 +39,18 @@ function withScreenBackground<P extends object>(Component: ComponentType<P>): Co
   };
 }
 
+// Stable component identities preserve form/scroll state on theme changes.
+const PremiumLoginScreen = withScreenBackground(LoginScreen);
+const PremiumRegisterScreen = withScreenBackground(RegisterScreen);
+const PremiumForgotPasswordScreen = withScreenBackground(ForgotPasswordScreen);
+const PremiumRootTabs = withScreenBackground(RootTabs);
+const PremiumRestaurantScreen = withScreenBackground(RestaurantScreen);
+const PremiumRestaurantsScreen = withScreenBackground(RestaurantsScreen);
+const PremiumCheckoutScreen = withScreenBackground(CheckoutScreen);
+const PremiumPaymentScreen = withScreenBackground(PaymentScreen);
+const PremiumConfirmationScreen = withScreenBackground(ConfirmationScreen);
+const PremiumTrackingScreen = withScreenBackground(TrackingScreen);
+
 export function RootStack() {
   const { t } = useTranslation();
   const { colors } = useTheme();
@@ -52,9 +64,9 @@ export function RootStack() {
       screenOptions={{
         headerShown: false,
         animation: 'slide_from_right',
-        contentStyle: { backgroundColor: 'transparent' },
+        contentStyle: { backgroundColor: colors.cream },
         // Shaffof — ambient gradient header ostidan ham ko'rinadi.
-        headerStyle: { backgroundColor: 'transparent' },
+        headerStyle: { backgroundColor: colors.cream },
         headerTintColor: colors.ink,
         headerTitleStyle: {
           fontFamily: 'Inter_600SemiBold',
@@ -68,48 +80,48 @@ export function RootStack() {
       <Stack.Screen name="Onboarding" component={OnboardingScreen} options={{ animation: 'fade' }} />
       <Stack.Screen
         name="Login"
-        component={withScreenBackground(LoginScreen)}
+        component={PremiumLoginScreen}
         options={{ animation: 'fade_from_bottom' }}
       />
       <Stack.Screen
         name="Register"
-        component={withScreenBackground(RegisterScreen)}
+        component={PremiumRegisterScreen}
         options={{ animation: 'fade_from_bottom' }}
       />
       <Stack.Screen
         name="ForgotPassword"
-        component={withScreenBackground(ForgotPasswordScreen)}
+        component={PremiumForgotPasswordScreen}
         options={{ animation: 'slide_from_right' }}
       />
-      <Stack.Screen name="Tabs" component={withScreenBackground(RootTabs)} />
-      <Stack.Screen name="Restaurant" component={withScreenBackground(RestaurantScreen)} />
+      <Stack.Screen name="Tabs" component={PremiumRootTabs} />
+      <Stack.Screen name="Restaurant" component={PremiumRestaurantScreen} />
       <Stack.Screen
         name="Restaurants"
-        component={withScreenBackground(RestaurantsScreen)}
+        component={PremiumRestaurantsScreen}
         options={{ headerShown: true, title: t('restaurants.title') }}
       />
       <Stack.Screen
         name="Checkout"
-        component={withScreenBackground(CheckoutScreen)}
+        component={PremiumCheckoutScreen}
         options={{
           headerShown: true,
           title: t('checkout.title'),
-          headerStyle: { backgroundColor: 'transparent' },
+          headerStyle: { backgroundColor: colors.cream },
         }}
       />
       <Stack.Screen
         name="Payment"
-        component={withScreenBackground(PaymentScreen)}
+        component={PremiumPaymentScreen}
         options={{ headerShown: true, title: t('payment.title') }}
       />
       <Stack.Screen
         name="Confirmation"
-        component={withScreenBackground(ConfirmationScreen)}
+        component={PremiumConfirmationScreen}
         options={{ headerShown: false, headerBackVisible: false }}
       />
       <Stack.Screen
         name="Tracking"
-        component={withScreenBackground(TrackingScreen)}
+        component={PremiumTrackingScreen}
         options={{ headerShown: true, title: t('tracking.title') }}
       />
     </Stack.Navigator>
