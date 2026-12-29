@@ -1,0 +1,203 @@
+name: Customer Premium 2.0 APK
+run-name: Customer Premium 2.0 APK · ${{ github.ref_name }}
+
+# Only the dedicated feature branch builds this isolated customer preview.
+# No workflow changes to main are needed for push-triggered builds.
+on:
+  push:
+    branches:
+      - feat/customer-premium-v2
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: customer-premium-apk-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    if: github.ref == 'refs/heads/feat/customer-premium-v2'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 75
+    env:
+      CI: '1'
+      EXPO_NO_TELEMETRY: '1'
+      ZARFOOD_CUSTOMER_PREVIEW: '1'
+      PREVIEW_PACKAGE: uz.zarfood24.app.premiumpreview
+    steps:
+      - name: Checkout exact build revision
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+
+      - name: Reject unrelated revision
+        run: |
+          set -euo pipefail
+          git merge-base --is-ancestor "$GITHUB_SHA" refs/remotes/origin/feat/customer-premium-v2
+          echo "Building customer premium preview at $GITHUB_SHA"
+
+      - name: Set up Node
+        uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version: '24.24.0'
+          cache: npm
+          cache-dependency-path: package-lock.json
+
+      - name: Set up Java
+        uses: actions/setup-java@b6effb05e454b25005698d916606bdc6ffcbf961 # v5
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - name: Install locked dependencies
+        run: npm ci --no-audit --no-fund
+
+      - name: Validate code
+        run: |
+          npx --no-install tsc --noEmit
+          npm run lint
+          npm test
+
+      - name: Check isolated Expo configuration
+        run: |
+          npx --no-install expo config --type public --json > "$RUNNER_TEMP/premium-expo-config.json"
+          node -e 'const c = require(process.argv[1]); if (c.android?.package !== process.env.PREVIEW_PACKAGE || c.name !== "ZarFood24 Premium 2.0" || c.updates?.enabled !== false) throw new Error("Unsafe or incorrect preview app config"); console.log("Verified preview package:", c.android.package);' "$RUNNER_TEMP/premium-expo-config.json"
+
+      - name: Generate Android native project
+        run: |
+          npx --no-install expo prebuild --platform android --no-install --clean
+          test -f android/gradlew
+          test -f android/app/debug.keystore
+          grep -F "$PREVIEW_PACKAGE" android/app/build.gradle
+          # Expo template uses its development keystore for release by default.
+          # Preview only: no production keystore or secrets used.
+          grep -F 'signingConfig signingConfigs.debug' android/app/build.gradle
+
+      - name: Install SDK from locked React Native catalog
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 - <<'PY' >> "$GITHUB_ENV"
+          import tomllib
+          from pathlib import Path
+          versions = tomllib.loads(Path("node_modules/react-native/gradle/libs.versions.toml").read_text())["versions"]
+          print(f"COMPILE_SDK={versions['compileSdk']}")
+          print(f"BUILD_TOOLS={versions['buildTools']}")
+          print(f"ANDROID_NDK_VERSION={versions['ndkVersion']}")
+          PY
+          df -h .
+
+      - name: Prepare Android SDK tools
+        shell: bash
+        run: |
+          set -euo pipefail
+          SDK_ROOT="${ANDROID_HOME:-${ANDROID_SDK_ROOT:?Android SDK not found}}"
+          SDKMANAGER="$SDK_ROOT/cmdline-tools/latest/bin/sdkmanager"
+          test -x "$SDKMANAGER"
+          # Discover exact package paths, including Android's new major.minor
+          # identifiers (API 37 is published as android-37.0, not android-37).
+          # Include all channels for catalog visibility, but install only the
+          # exact versions demanded by the locked React Native catalog.
+          CATALOG="$RUNNER_TEMP/android-sdk-catalog.txt"
+          PACKAGES="$RUNNER_TEMP/android-sdk-packages.txt"
+          "$SDKMANAGER" --sdk_root="$SDK_ROOT" --list --channel=3 > "$CATALOG"
+          awk -F'|' 'NF >= 2 {gsub(/^[[:space:]]+|[[:space:]]+$/, "", $1); print $1}' "$CATALOG" | sort -u > "$PACKAGES"
+          echo "Available Android platform packages:"
+          grep '^platforms;android-' "$PACKAGES" || true
+
+          PLATFORM_PACKAGE=""
+          if [[ "$COMPILE_SDK" =~ ^[0-9]+$ ]] && (( COMPILE_SDK >= 37 )); then
+            candidates=("platforms;android-${COMPILE_SDK}.0" "platforms;android-$COMPILE_SDK")
+          else
+            candidates=("platforms;android-$COMPILE_SDK")
+            if [[ "$COMPILE_SDK" =~ ^[0-9]+$ ]]; then
+              candidates+=("platforms;android-${COMPILE_SDK}.0")
+            fi
+          fi
+          for candidate in "${candidates[@]}"; do
+            if grep -Fxq "$candidate" "$PACKAGES"; then
+              PLATFORM_PACKAGE="$candidate"
+              break
+            fi
+          done
+          if [[ -z "$PLATFORM_PACKAGE" ]]; then
+            echo "::error::No exact Android platform package found for compile SDK $COMPILE_SDK. SDK downgrade is not allowed."
+            exit 1
+          fi
+          echo "Resolved platform package: $PLATFORM_PACKAGE"
+
+          required=("$PLATFORM_PACKAGE" "build-tools;$BUILD_TOOLS" "ndk;$ANDROID_NDK_VERSION" "cmake;3.22.1")
+          for pkg in "${required[@]}"; do
+            if ! grep -Fxq "$pkg" "$PACKAGES"; then
+              echo "::error::Required Android SDK component missing from catalog: $pkg"
+              exit 1
+            fi
+          done
+          # yes exits with SIGPIPE after sdkmanager has consumed its input.
+          set +o pipefail
+          yes | "$SDKMANAGER" --sdk_root="$SDK_ROOT" --licenses --channel=3 >/dev/null
+          set -o pipefail
+          "$SDKMANAGER" --sdk_root="$SDK_ROOT" --install --channel=3 "${required[@]}"
+
+          # sdkmanager may merely print a warning when a component is missing.
+          # Verify the actual installed toolchain before invoking Gradle.
+          platform_dir="${PLATFORM_PACKAGE#platforms;}"
+          test -s "$SDK_ROOT/platforms/$platform_dir/android.jar"
+          test -x "$SDK_ROOT/build-tools/$BUILD_TOOLS/apksigner"
+          test -s "$SDK_ROOT/ndk/$ANDROID_NDK_VERSION/source.properties"
+          test -x "$SDK_ROOT/cmake/3.22.1/bin/cmake"
+          echo "SDK_ROOT=$SDK_ROOT" >> "$GITHUB_ENV"
+          echo "ANDROID_PLATFORM_PACKAGE=$PLATFORM_PACKAGE" >> "$GITHUB_ENV"
+          echo "Android SDK verified: $PLATFORM_PACKAGE; build-tools $BUILD_TOOLS; NDK $ANDROID_NDK_VERSION"
+          df -h .
+
+      - name: Set up Gradle cache
+        uses: gradle/actions/setup-gradle@4c125117fe7c5aed11272ec4213f602f012f89f2 # v5
+        with:
+          cache-read-only: false
+          cache-cleanup: on-success
+
+      - name: Assemble standalone release-mode APK
+        working-directory: android
+        run: |
+          chmod +x gradlew
+          ./gradlew :app:assembleRelease --no-daemon --no-parallel --max-workers=2 --stacktrace \
+            '-Dorg.gradle.jvmargs=-Xmx4096m -XX:MaxMetaspaceSize=1024m -Dfile.encoding=UTF-8' \
+            '-PreactNativeArchitectures=arm64-v8a,armeabi-v7a'
+
+      - name: Verify APK and prepare artifact
+        shell: bash
+        run: |
+          set -euo pipefail
+          APK=android/app/build/outputs/apk/release/app-release.apk
+          test -s "$APK"
+          "$SDK_ROOT/build-tools/$BUILD_TOOLS/apksigner" verify --verbose --print-certs "$APK"
+          "$SDK_ROOT/cmdline-tools/latest/bin/apkanalyzer" manifest print "$APK" > "$RUNNER_TEMP/premium-apk-manifest.xml"
+          python3 scripts/verify-customer-premium-apk.py "$APK" "$RUNNER_TEMP/premium-apk-manifest.xml"
+          SHORT_SHA="${GITHUB_SHA:0:8}"
+          mkdir -p artifacts
+          OUT="ZarFood24-Premium-2.0-Preview-$SHORT_SHA.apk"
+          cp "$APK" "artifacts/$OUT"
+          (cd artifacts && sha256sum "$OUT" > "$OUT.sha256")
+          {
+            echo '## Customer Premium 2.0 APK'
+            echo
+            printf -- '- Commit: `%s`\n' "$GITHUB_SHA"
+            printf -- '- Package: `%s`\n' "$PREVIEW_PACKAGE"
+            printf -- '- APK: `%s`\n' "$OUT"
+            printf -- '- APK size: %s bytes\n' "$(stat -c %s "$APK")"
+            echo "- ARM64 + ARMv7; release bundle; demo signing only."
+            echo "- Download the artifact ZIP below, extract and install the APK."
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload installable APK
+        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
+        with:
+          name: zarfood24-customer-premium-${{ github.sha }}
+          path: artifacts/
+          if-no-files-found: error
+          retention-days: 7
+          compression-level: 0
