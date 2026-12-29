@@ -11,6 +11,7 @@ import type {
   VerifyOtpInput,
 } from '../auth/types';
 import { normalizeIdentifier } from '../auth/validation';
+import { restoreVerifiedUser } from '../auth/restoreSession';
 
 /**
  * Auth store.
@@ -49,7 +50,7 @@ export const useAuthStore = create<AuthState>()(
           ...input,
           identifier: normalizeIdentifier(input.identifier),
         });
-        set({ user: session.user, rememberMe: input.remember });
+        set({ user: session.user, rememberMe: input.remember, status: 'ready' });
         return session.user;
       },
 
@@ -62,7 +63,7 @@ export const useAuthStore = create<AuthState>()(
           ...input,
           identifier: normalizeIdentifier(input.identifier),
         });
-        set({ user: session.user, rememberMe: input.remember });
+        set({ user: session.user, rememberMe: input.remember, status: 'ready' });
         return session.user;
       },
 
@@ -79,25 +80,22 @@ export const useAuthStore = create<AuthState>()(
 
       restore: async () => {
         if (get().status === 'restoring') return;
-        set({ status: 'restoring' });
         const { user, rememberMe } = get();
+        set({ status: 'restoring', user: null });
         // Demo: eslab qolingan profil bo'lsa sessiya tiklanadi. Live: httpOnly
         // cookie orqali `/auth/refresh` chaqiriladi (profil argumenti kerak emas).
         const remembered = isDemoAuth && rememberMe ? user : null;
-        try {
-          const session = await authApi.refresh(remembered);
-          set({ user: session?.user ?? (rememberMe ? user : null), status: 'ready' });
-        } catch {
-          set({ user: rememberMe ? user : null, status: 'ready' });
+        const restoredUser = await restoreVerifiedUser(authApi, remembered);
+        // Login/logout jarayoni yangiroq holatni o'rnatgan bo'lsa, uni
+        // kechikib kelgan restore natijasi bilan almashtirmaymiz.
+        if (get().status === 'restoring') {
+          set({ user: restoredUser, status: 'ready' });
         }
       },
 
       logout: async () => {
-        try {
-          await authApi.logout();
-        } finally {
-          set({ user: null, rememberMe: false, status: 'ready' });
-        }
+        set({ user: null, rememberMe: false, status: 'ready' });
+        await authApi.logout();
       },
     }),
     {

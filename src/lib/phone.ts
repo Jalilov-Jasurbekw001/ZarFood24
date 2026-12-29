@@ -3,15 +3,26 @@
  * shuning uchun unit testlarda to'g'ridan-to'g'ri ishlatiladi).
  */
 
+/**
+ * UI'dagi +998 prefiksi va 9 xonali mahalliy raqamni ajratish.
+ * 998 bilan boshlanadigan mahalliy raqam (masalan 99 812 34 56) ham haqiqiy.
+ */
+function localPhoneDigits(raw: string): string {
+  const digits = raw.replace(/\D/g, '');
+  const hasCountryPrefix =
+    raw.trimStart().startsWith('+998') ||
+    (digits.startsWith('998') && digits.length > 9);
+  return hasCountryPrefix ? digits.slice(3) : digits;
+}
+
 /** Telefon maydonidagi 9 xonali raqamlar soni. */
 export function phoneDigitCount(phone: string): number {
-  const digits = phone.replace(/\D/g, '');
-  return digits.startsWith('998') ? digits.length - 3 : digits.length;
+  return localPhoneDigits(phone).length;
 }
 
 /** "+998 90 123 45 67" ko'rinishida formatlaydi. */
 export function formatPhoneInput(raw: string): string {
-  const digits = raw.replace(/\D/g, '').replace(/^998/, '').slice(0, 9);
+  const digits = localPhoneDigits(raw).slice(0, 9);
   if (digits.length === 0) return '+998 ';
   const parts = [
     digits.slice(0, 2),
@@ -28,7 +39,14 @@ export function formatPhoneInput(raw: string): string {
  * Noto'g'ri bo'lsa `null`.
  */
 export function normalizePhone(raw: string): string | null {
-  const digits = raw.replace(/\D/g, '');
+  const value = raw.trim();
+  // Faqat raqam va telefon uchun formatlash belgilari; harf, boshqa
+  // mamlakatning + prefiksi va noto'g'ri joylashgan + rad qilinadi.
+  if (!/^\+?[0-9() \t-]+$/.test(value)) return null;
+  const digits = value.replace(/\D/g, '');
+  if (value.startsWith('+') && !(digits.length === 12 && digits.startsWith('998'))) {
+    return null;
+  }
   let local = '';
   if (digits.length === 12 && digits.startsWith('998')) {
     local = digits.slice(3);

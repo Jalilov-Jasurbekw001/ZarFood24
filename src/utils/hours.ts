@@ -87,8 +87,11 @@ export function isAllDay(hours: DayHours | null): boolean {
 
 /** Hozirgi vaqtga ko'ra restoran ochiqmi, smena qachon tugaydi, keyingi ochilish qachon. */
 export function getOpenState(schedule: Schedule, now: Date = new Date()): OpenState {
-  const weekday = now.getDay() as Weekday;
-  const minutes = now.getHours() * 60 + now.getMinutes();
+  // ZarFood24 restoranlarining ish vaqti O'zbekiston vaqti (UTC+05:00).
+  // Telefon boshqa vaqt mintaqasida bo'lsa ham jadval o'zgarmasligi kerak.
+  const local = new Date(now.getTime() + 5 * 60 * 60 * 1000);
+  const weekday = local.getUTCDay() as Weekday;
+  const minutes = local.getUTCHours() * 60 + local.getUTCMinutes();
   const today = schedule[weekday] ?? null;
 
   let closesAt: number | null = null;
