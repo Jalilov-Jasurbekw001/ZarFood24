@@ -1,4 +1,5 @@
-import { Ionicons, MaterialCommunityIcons } from '@expo/vector-icons';
+import Ionicons from '@expo/vector-icons/Ionicons';
+import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
 import { LinearGradient } from 'expo-linear-gradient';
 import type { ComponentProps } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -20,9 +21,8 @@ import { RemoteImage } from './RemoteImage';
  *
  * rank=1 — katta hero karta (rasm ustida gradient + oq matn, "Eng mashhur"
  * lentasi). rank=2/3 — to'liq kenglikdagi qator kartalar: chapda rasm va
- * reyting medalyoni, o'ngda nom, oshxona, holat, ish vaqti, yetkazish.
- * Medalyonlar (oltin/kumush/bronza) gradient va yaltiroq qatlam bilan —
- * ikkala temada ham rasm ustida o'qiladi, shuning uchun token emas.
+ * ochiq rasm, o'ngda mashhurlik belgisi, nom, oshxona, holat va yetkazish.
+ * Faqat birinchi o'rinda oltin medal saqlanadi.
  */
 type Props = {
   restaurant: Restaurant;
@@ -32,26 +32,12 @@ type Props = {
 
 type IconName = ComponentProps<typeof Ionicons>['name'];
 
-const MEDALS = [
-  {
-    colors: ['#FFE79A', '#FFB020', '#E58B00'] as const,
-    color: '#3A2400',
-    glow: '#FFB020',
-    crown: '#FFD666',
-  },
-  {
-    colors: ['#FFFFFF', '#D5DEEA', '#93A1B5'] as const,
-    color: '#243247',
-    glow: '#C9D3E0',
-    crown: '#EAF1FA',
-  },
-  {
-    colors: ['#FFD2A8', '#E59A5F', '#B96A34'] as const,
-    color: '#3A1F0E',
-    glow: '#E59A5F',
-    crown: '#FFD0A8',
-  },
-];
+const FIRST_MEDAL = {
+  colors: ['#FFE79A', '#FFB020', '#E58B00'] as const,
+  color: '#3A2400',
+  glow: '#FFB020',
+  crown: '#FFD666',
+};
 
 const ON_PHOTO_GREEN = '#86EFAC';
 
@@ -59,8 +45,8 @@ const ON_PHOTO_GREEN = '#86EFAC';
  * Premial reyting medalyoni: metall gradient, ikki qatlamli halqa va
  * yuqori chetida toj nishoni (restoran "TOP" darajada ekanini bildiradi).
  */
-function RankMedallion({ rank, size = 36 }: { rank: number; size?: number }) {
-  const medal = MEDALS[Math.min(rank, MEDALS.length) - 1] ?? MEDALS[0];
+function FirstPlaceMedallion({ size = 36 }: { size?: number }) {
+  const medal = FIRST_MEDAL;
   const radius = size / 2;
   const crownSize = Math.max(13, Math.round(size * 0.45));
   return (
@@ -120,7 +106,7 @@ function RankMedallion({ rank, size = 36 }: { rank: number; size?: number }) {
             textShadowRadius: 1,
           }}
         >
-          {rank}
+          1
         </Text>
       </View>
       {/* Toj nishoni — medalyonning yuqori chetida. */}
@@ -189,7 +175,7 @@ function FeaturedCard({ restaurant, rank, onPress }: Props) {
                 {t('home.mostPopular')}
               </Text>
             </View>
-            <RankMedallion rank={rank} size={40} />
+            <FirstPlaceMedallion size={40} />
           </View>
 
           <View style={styles.heroBottom}>
@@ -233,7 +219,7 @@ function FeaturedCard({ restaurant, rank, onPress }: Props) {
   );
 }
 
-function RankRow({ restaurant, rank, onPress }: Props) {
+function PopularRow({ restaurant, onPress }: Props) {
   const { t } = useTranslation();
   const { colors, glass } = useTheme();
   const locale = useLocaleStore((state) => state.locale);
@@ -247,7 +233,7 @@ function RankRow({ restaurant, rank, onPress }: Props) {
   return (
     <PressableScale
       onPress={onPress}
-      accessibilityLabel={`${rank}. ${restaurant.name}`}
+      accessibilityLabel={`${t('home.popularBadge')}: ${restaurant.name}`}
       style={{ width: '100%' }}
     >
       <View style={cardShadow(glass.shadowColor, glass.shadowOpacity)}>
@@ -259,18 +245,22 @@ function RankRow({ restaurant, rank, onPress }: Props) {
         >
           <View style={styles.rowMedia}>
             <RemoteImage uri={restaurant.image} style={StyleSheet.absoluteFill} iconSize={24} />
-            <LinearGradient
-              pointerEvents="none"
-              colors={['rgba(4,8,16,0.40)', 'rgba(4,8,16,0)']}
-              locations={[0, 0.6]}
-              style={StyleSheet.absoluteFill}
-            />
-            <View style={styles.rowRank}>
-              <RankMedallion rank={rank} size={30} />
-            </View>
           </View>
 
-          <View className="flex-1 justify-center py-[11px] pl-[10px] pr-[8px]">
+          <View style={styles.rowContent}>
+            <View style={styles.rowBadgeLine}>
+              <View style={[styles.popularBadge, { backgroundColor: colors.brandSoft }]}>
+                <Ionicons name="flame-outline" size={13} color={colors.brandInk} />
+                <Text
+                  className="font-semibold"
+                  style={{ color: colors.brandInk, fontSize: 11, flexShrink: 1 }}
+                  numberOfLines={1}
+                >
+                  {t('home.popularBadge')}
+                </Text>
+              </View>
+              <Ionicons name="chevron-forward" size={15} color={colors.muted} />
+            </View>
             <View className="flex-row items-start">
               <Text
                 numberOfLines={2}
@@ -292,22 +282,19 @@ function RankRow({ restaurant, rank, onPress }: Props) {
               {restaurant.cuisine}
             </Text>
 
-            <View className="mt-[7px] flex-row items-center">
+            <View className="mt-[6px] flex-row flex-wrap items-center" style={{ columnGap: 8, rowGap: 4 }}>
               <OpenBadge open={open.open} size="sm" />
-              <Ionicons
-                name="time-outline"
-                size={11}
-                color={colors.muted}
-                style={{ marginLeft: 8 }}
-              />
-              <Text
-                numberOfLines={1}
-                ellipsizeMode="tail"
-                className="ml-[3px] shrink text-[11px]"
-                style={{ color: open.open ? colors.muted : colors.brandInk }}
-              >
-                {openHoursLabel(open, true)}
-              </Text>
+              <View className="flex-row items-center" style={{ maxWidth: '100%', flexShrink: 1 }}>
+                <Ionicons name="time-outline" size={11} color={colors.muted} />
+                <Text
+                  numberOfLines={1}
+                  ellipsizeMode="tail"
+                  className="ml-[3px] shrink text-[11px]"
+                  style={{ color: open.open ? colors.muted : colors.brandInk }}
+                >
+                  {openHoursLabel(open, true)}
+                </Text>
+              </View>
             </View>
 
             <View className="mt-[7px] flex-row flex-wrap items-center" style={{ columnGap: 8, rowGap: 2 }}>
@@ -357,7 +344,7 @@ export function PopularRestaurantCard({ restaurant, rank, onPress }: Props) {
   return rank === 1 ? (
     <FeaturedCard restaurant={restaurant} rank={rank} onPress={onPress} />
   ) : (
-    <RankRow restaurant={restaurant} rank={rank} onPress={onPress} />
+    <PopularRow restaurant={restaurant} rank={rank} onPress={onPress} />
   );
 }
 
@@ -433,16 +420,38 @@ const styles = StyleSheet.create({
     borderRadius: RADIUS.lg,
     borderWidth: 1,
     overflow: 'hidden',
-    minHeight: 122,
+    minHeight: 138,
   },
   rowMedia: {
-    width: 88,
+    width: 86,
+    margin: 8,
+    borderRadius: RADIUS.md,
+    overflow: 'hidden',
     backgroundColor: '#1B2740',
   },
-  rowRank: {
-    position: 'absolute',
-    top: 8,
-    left: 8,
+  rowContent: {
+    flex: 1,
+    minWidth: 0,
+    justifyContent: 'center',
+    paddingVertical: 10,
+    paddingLeft: 2,
+    paddingRight: 12,
+  },
+  rowBadgeLine: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    marginBottom: 5,
+    gap: 4,
+  },
+  popularBadge: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    borderRadius: RADIUS.pill,
+    paddingHorizontal: 7,
+    paddingVertical: 3,
+    gap: 4,
+    flexShrink: 1,
   },
   onPhotoMuted: {
     color: 'rgba(255,255,255,0.82)',
