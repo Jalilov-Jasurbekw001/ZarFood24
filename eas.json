@@ -16,6 +16,15 @@
       "android": {
         "buildType": "app-bundle"
       }
+    },
+    "restaurant-preview": {
+      "distribution": "internal",
+      "env": {
+        "EXPO_PUBLIC_RESTAURANT_PREVIEW": "1"
+      },
+      "android": {
+        "buildType": "apk"
+      }
     }
   }
 }

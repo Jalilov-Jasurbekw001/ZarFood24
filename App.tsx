@@ -32,6 +32,10 @@ import { ThemeProvider, useTheme } from './src/theme/ThemeContext';
 import { ErrorBoundary } from './src/components/ErrorBoundary';
 import { WebAlertHost } from './src/components/WebAlertHost';
 import { RootStack } from './src/navigation/RootStack';
+import RestaurantPreview from './src/features/restaurant/RestaurantPreview';
+
+// Build-time flag only; this is not a role or authentication check.
+const restaurantPreview = process.env.EXPO_PUBLIC_RESTAURANT_PREVIEW === '1';
 import { useAuthStore } from './src/store/auth';
 import { useOnboardingStore } from './src/store/onboarding';
 
@@ -78,7 +82,7 @@ export default function App() {
 
   // Font yuklash xatosi ham "tayyor" hisoblanadi — aks holda xato bo'lsa
   // ilova splash'da abadiy qolib ketadi (release'da buni hech kim ko'rmaydi).
-  const ready = (fontsLoaded || !!fontError) && hydrated;
+  const ready = (fontsLoaded || !!fontError) && (restaurantPreview || hydrated);
 
   useEffect(() => {
     if (ready) {
@@ -91,7 +95,7 @@ export default function App() {
   // Sessiyani tiklash (httpOnly cookie orqali refresh) splash'ni kutdirmaydi —
   // foydalanuvchi darhol ilovadan foydalana boshlaydi.
   useEffect(() => {
-    if (ready && authHydrated) void useAuthStore.getState().restore();
+    if (!restaurantPreview && ready && authHydrated) void useAuthStore.getState().restore();
   }, [ready, authHydrated]);
 
   if (!ready) {
@@ -104,7 +108,7 @@ export default function App() {
       <SafeAreaProvider initialMetrics={initialWindowMetrics}>
         <ThemeProvider>
           <ErrorBoundary>
-            <NavigationRoot />
+            {restaurantPreview ? <RestaurantPreview /> : <NavigationRoot />}
           </ErrorBoundary>
           <WebAlertHost />
         </ThemeProvider>
