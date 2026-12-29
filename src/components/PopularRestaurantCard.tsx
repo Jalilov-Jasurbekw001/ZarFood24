@@ -21,7 +21,7 @@ import { RemoteImage } from './RemoteImage';
  *
  * rank=1 — katta hero karta (rasm ustida gradient + oq matn, "Eng mashhur"
  * lentasi). rank=2/3 — to'liq kenglikdagi qator kartalar: chapda rasm va
- * ochiq rasm, o'ngda mashhurlik belgisi, nom, oshxona, holat va yetkazish.
+ * kvadrat rasm, o'ngda ixcham mashhurlik va holat belgilari, nom va yetkazish.
  * Faqat birinchi o'rinda oltin medal saqlanadi.
  */
 type Props = {
@@ -233,7 +233,7 @@ function PopularRow({ restaurant, onPress }: Props) {
   return (
     <PressableScale
       onPress={onPress}
-      accessibilityLabel={`${t('home.popularBadge')}: ${restaurant.name}`}
+      accessibilityLabel={`${t('home.popularBadge')}: ${restaurant.name}, ${t(open.open ? 'hours.open' : 'hours.closed')}, ${eta}, ${delivery}`}
       style={{ width: '100%' }}
     >
       <View style={cardShadow(glass.shadowColor, glass.shadowOpacity)}>
@@ -259,7 +259,9 @@ function PopularRow({ restaurant, onPress }: Props) {
                   {t('home.popularBadge')}
                 </Text>
               </View>
-              <Ionicons name="chevron-forward" size={15} color={colors.muted} />
+              <View style={styles.rowOpenBadge}>
+                <OpenBadge open={open.open} size="sm" />
+              </View>
             </View>
             <View className="flex-row items-start">
               <Text
@@ -282,24 +284,9 @@ function PopularRow({ restaurant, onPress }: Props) {
               {restaurant.cuisine}
             </Text>
 
-            <View className="mt-[6px] flex-row flex-wrap items-center" style={{ columnGap: 8, rowGap: 4 }}>
-              <OpenBadge open={open.open} size="sm" />
-              <View className="flex-row items-center" style={{ maxWidth: '100%', flexShrink: 1 }}>
-                <Ionicons name="time-outline" size={11} color={colors.muted} />
-                <Text
-                  numberOfLines={1}
-                  ellipsizeMode="tail"
-                  className="ml-[3px] shrink text-[11px]"
-                  style={{ color: open.open ? colors.muted : colors.brandInk }}
-                >
-                  {openHoursLabel(open, true)}
-                </Text>
-              </View>
-            </View>
-
-            <View className="mt-[7px] flex-row flex-wrap items-center" style={{ columnGap: 8, rowGap: 2 }}>
+            <View className="mt-[5px] flex-row flex-wrap items-center" style={{ columnGap: 10, rowGap: 3 }}>
               <View className="flex-row items-center">
-                <Ionicons name="timer-outline" size={11} color={colors.muted} />
+                <Ionicons name="timer-outline" size={12} color={colors.muted} />
                 <Text numberOfLines={1} className="ml-[3px] text-[11px] text-muted">
                   {eta}
                 </Text>
@@ -307,7 +294,7 @@ function PopularRow({ restaurant, onPress }: Props) {
               <View className="flex-row items-center">
                 <Ionicons
                   name="bicycle-outline"
-                  size={11}
+                  size={12}
                   color={isFree ? colors.good : colors.muted}
                 />
                 <Text
@@ -420,10 +407,12 @@ const styles = StyleSheet.create({
     borderRadius: RADIUS.lg,
     borderWidth: 1,
     overflow: 'hidden',
-    minHeight: 138,
+    minHeight: 106,
   },
   rowMedia: {
-    width: 86,
+    width: 88,
+    height: 88,
+    alignSelf: 'center',
     margin: 8,
     borderRadius: RADIUS.md,
     overflow: 'hidden',
@@ -433,16 +422,21 @@ const styles = StyleSheet.create({
     flex: 1,
     minWidth: 0,
     justifyContent: 'center',
-    paddingVertical: 10,
+    paddingVertical: 8,
     paddingLeft: 2,
-    paddingRight: 12,
+    paddingRight: 10,
   },
   rowBadgeLine: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    marginBottom: 5,
-    gap: 4,
+    marginBottom: 4,
+    gap: 6,
+    flexWrap: 'wrap',
+  },
+  rowOpenBadge: {
+    marginLeft: 'auto',
+    flexShrink: 0,
   },
   popularBadge: {
     flexDirection: 'row',
