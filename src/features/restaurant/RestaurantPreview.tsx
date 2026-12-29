@@ -1,4 +1,4 @@
-import { useEffect, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useState, type ReactNode } from "react";
 import {
   BackHandler,
   Image,
@@ -8,7 +8,6 @@ import {
   Pressable,
   ScrollView,
   StyleSheet,
-  Switch,
   TextInput,
   View,
   useColorScheme,
@@ -16,16 +15,17 @@ import {
 import { SafeAreaView } from "react-native-safe-area-context";
 import { StatusBar } from "expo-status-bar";
 import {
-  Badge,
   Button,
   Card,
-  Gap,
+  Chips,
+  Empty,
+  Footer,
   Icon,
   IconButton,
-  Line,
+  Notice,
   PaletteContext,
   Row,
-  Section,
+  Search,
   T,
   dark,
   light,
@@ -33,1392 +33,453 @@ import {
   type IconName,
 } from "./ui";
 import {
+  Confirmation,
+  CustomerCard,
+  Incoming,
+  ItemsCard,
+  OrderBadge,
+  OrderCard,
+  OrderHistory,
+  Preparation,
+  orderNumber,
+} from "./OrderVisuals";
+import {
+  Dashboard,
+  MenuScreen,
+  Notifications,
+  Profile,
+  Reports,
+  periods,
+} from "./BusinessScreens";
+import {
   STATUS,
   applyOrderAction,
   demoMenu,
   demoOrders,
   isClosed,
   money,
-  subtotal,
   total,
   type OrderAction,
   type RestaurantOrder,
 } from "./model";
-
 type Tab = "dashboard" | "orders" | "menu" | "reports" | "profile";
 type Page = "new" | "details" | "alert" | "history" | "notifications";
-type Dialog = "accept" | "reject";
+type Route = { page: Page; id?: string };
+type Dialog = { kind: "accept" | "reject"; id: string };
 const tabs: { id: Tab; label: string; icon: IconName }[] = [
-  { id: "dashboard", label: "Bosh sahifa", icon: "grid-outline" },
-  { id: "orders", label: "Buyurtmalar", icon: "receipt-outline" },
-  { id: "menu", label: "Menyu", icon: "restaurant-outline" },
-  { id: "reports", label: "Hisobot", icon: "bar-chart-outline" },
-  { id: "profile", label: "Profil", icon: "person-outline" },
+  { id: "dashboard", label: "Dashboard", icon: "dashboard" },
+  { id: "orders", label: "Buyurtmalar", icon: "receipt-long" },
+  { id: "menu", label: "Menyu", icon: "restaurant-menu" },
+  { id: "reports", label: "Hisobot", icon: "bar-chart" },
+  { id: "profile", label: "Profil", icon: "storefront" },
 ];
 const reasons = [
-  "Taom mavjud emas",
-  "Restoran band",
-  "Ish vaqti yakunlangan",
+  "Taom vaqtincha mavjud emas",
+  "Restoran vaqtincha yopiq",
+  "Buyurtmani tayyorlash imkoni yo‘q",
   "Boshqa sabab",
 ];
 const logo = require("./assets/logo.jpg");
-const somsa = require("./assets/somsa.jpg");
-const moneyStyle = { fontVariant: ["tabular-nums"] as ["tabular-nums"] };
+const filterLabel = (o: RestaurantOrder) =>
+  o.status === "awaiting_customer"
+    ? "Tasdiqlash kutilmoqda"
+    : STATUS[o.status].label;
 
-function Search({
-  value,
-  onChange,
-  placeholder = "Qidirish",
+function Header({
+  title,
+  subtitle,
+  onBack,
+  action,
+  status,
 }: {
-  value: string;
-  onChange: (v: string) => void;
-  placeholder?: string;
+  title: string;
+  subtitle?: string;
+  onBack?: () => void;
+  action?: ReactNode;
+  status?: RestaurantOrder;
 }) {
   const p = usePalette();
   return (
-    <Row
-      style={{
-        borderWidth: 1,
-        borderColor: p.line,
-        backgroundColor: p.card,
-        borderRadius: 12,
-        paddingHorizontal: 12,
-        minHeight: 48,
-      }}
+    <View
+      style={[styles.header, { borderColor: p.line, backgroundColor: p.bg }]}
     >
-      <Icon name="search-outline" color={p.muted} />
-      <TextInput
-        accessibilityLabel={placeholder}
-        placeholder={placeholder}
-        placeholderTextColor={p.muted}
-        value={value}
-        onChangeText={onChange}
-        style={{
-          color: p.ink,
-          flex: 1,
-          fontSize: 14,
-          paddingVertical: 12,
-          fontFamily: "Inter_400Regular",
-        }}
-      />
-      {value !== "" && (
-        <IconButton
-          name="close"
-          label="Qidiruvni tozalash"
-          onPress={() => onChange("")}
-        />
-      )}
-    </Row>
+      <Row style={{ gap: 10 }}>
+        {onBack && (
+          <IconButton name="arrow-back" label="Orqaga" onPress={onBack} />
+        )}
+        <View style={{ flex: 1, gap: 2 }}>
+          <T size={onBack ? 18 : 20} bold>
+            {title}
+          </T>
+          {subtitle && (
+            <T size={12} muted>
+              {subtitle}
+            </T>
+          )}
+        </View>
+        {status && <OrderBadge order={status} />}
+        {action}
+      </Row>
+    </View>
   );
 }
-function Chips({
-  items,
-  value,
-  onChange,
+function DashboardHeader({
+  isDark,
+  onTheme,
+  onNotice,
+  hasNotice,
 }: {
-  items: string[];
-  value: string;
-  onChange: (v: string) => void;
+  isDark: boolean;
+  onTheme: () => void;
+  onNotice: () => void;
+  hasNotice: boolean;
 }) {
   const p = usePalette();
   return (
-    <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}>
-      {items.map((item) => (
+    <View
+      style={[styles.header, { backgroundColor: p.bg, borderColor: p.line }]}
+    >
+      <Row style={{ gap: 8 }}>
+        <Image
+          source={logo}
+          style={{ width: 40, height: 40, borderRadius: 20 }}
+        />
+        <View style={{ flex: 1, gap: 2 }}>
+          <T size={10} bold color={p.brand} style={{ letterSpacing: 0.8 }}>
+            ZARFOOD24 BUSINESS
+          </T>
+          <T size={15} weight="semi">
+            Osh Markazi — Chilonzor
+          </T>
+        </View>
+        <IconButton
+          name={isDark ? "light-mode" : "dark-mode"}
+          label="Rang rejimini almashtirish"
+          onPress={onTheme}
+        />
+        <IconButton
+          name="notifications-none"
+          label="Bildirishnomalar"
+          notification={hasNotice}
+          onPress={onNotice}
+        />
+      </Row>
+    </View>
+  );
+}
+function Tabs({
+  tab,
+  onChange,
+  newCount,
+}: {
+  tab: Tab;
+  onChange: (t: Tab) => void;
+  newCount: number;
+}) {
+  const p = usePalette();
+  return (
+    <View
+      style={[styles.tabs, { backgroundColor: p.card, borderColor: p.line }]}
+    >
+      {tabs.map((t) => (
         <Pressable
-          key={item}
-          accessibilityRole="button"
-          accessibilityState={{ selected: value === item }}
-          onPress={() => onChange(item)}
+          key={t.id}
+          accessibilityRole="tab"
+          accessibilityLabel={t.label}
+          accessibilityState={{ selected: t.id === tab }}
+          onPress={() => onChange(t.id)}
           style={{
-            minHeight: 40,
+            flex: 1,
+            minWidth: 0,
+            minHeight: 64,
+            alignItems: "center",
             justifyContent: "center",
-            paddingHorizontal: 12,
-            paddingVertical: 8,
-            borderRadius: 10,
-            borderWidth: 1,
-            borderColor: value === item ? p.brand : p.line,
-            backgroundColor: value === item ? p.brandSoft : p.card,
+            gap: 4,
+            paddingVertical: 5,
+            paddingHorizontal: 1,
           }}
         >
+          <View>
+            <Icon
+              name={t.icon}
+              size={24}
+              color={t.id === tab ? p.brand : p.muted}
+            />
+            {t.id === "orders" && newCount > 0 && (
+              <View
+                style={{
+                  position: "absolute",
+                  top: -5,
+                  right: -8,
+                  minWidth: 17,
+                  height: 17,
+                  borderRadius: 9,
+                  paddingHorizontal: 3,
+                  backgroundColor: "#C24D00",
+                  alignItems: "center",
+                  justifyContent: "center",
+                  borderColor: p.card,
+                  borderWidth: 1,
+                }}
+              >
+                <T size={10} bold numeric color="#FFF">
+                  {newCount}
+                </T>
+              </View>
+            )}
+          </View>
           <T
-            size={12}
-            bold={value === item}
-            color={value === item ? p.brand : p.muted}
+            size={11}
+            weight="semi"
+            color={t.id === tab ? p.brand : p.muted}
+            style={{ textAlign: "center" }}
           >
-            {item}
+            {t.label}
           </T>
         </Pressable>
       ))}
     </View>
   );
 }
-function Empty({ label = "Buyurtmalar topilmadi" }: { label?: string }) {
-  const p = usePalette();
-  return (
-    <Card style={{ alignItems: "center", paddingVertical: 28 }}>
-      <Icon name="file-tray-outline" size={36} color={p.muted} />
-      <T bold>{label}</T>
-      <T muted style={{ textAlign: "center" }}>
-        Bu bo‘limdagi ma’lumotlar shu yerda ko‘rinadi.
-      </T>
-    </Card>
-  );
-}
-function SwitchRow({
-  label,
-  sub,
-  value,
-  onChange,
-  icon,
-}: {
-  label: string;
-  sub?: string;
-  value: boolean;
-  onChange: (v: boolean) => void;
-  icon?: IconName;
-}) {
-  const p = usePalette();
-  return (
-    <Row>
-      {icon && <Icon name={icon} color={p.muted} />}
-      <View style={{ flex: 1, gap: 3 }}>
-        <T bold>{label}</T>
-        {sub && (
-          <T muted size={12}>
-            {sub}
-          </T>
-        )}
-      </View>
-      <Switch
-        accessibilityLabel={label}
-        value={value}
-        onValueChange={onChange}
-        trackColor={{ false: p.line, true: "#258655" }}
-        thumbColor="#FFF"
-      />
-    </Row>
-  );
-}
-function Info({
-  icon,
-  title,
-  body,
-}: {
-  icon: IconName;
-  title: string;
-  body: string;
-}) {
-  const p = usePalette();
-  return (
-    <Card style={{ backgroundColor: p.brandSoft, borderColor: p.line }}>
-      <Row style={{ alignItems: "flex-start" }}>
-        <Icon name={icon} color={p.brand} />
-        <View style={{ flex: 1, gap: 4 }}>
-          <T bold color={p.brand}>
-            {title}
-          </T>
-          <T size={13}>{body}</T>
-        </View>
-      </Row>
-    </Card>
-  );
-}
-function ItemRows({
+function OrderDialog({
+  dialog,
   order,
-  toggle,
+  onClose,
+  onSubmit,
 }: {
-  order: RestaurantOrder;
-  toggle?: (id: string) => void;
+  dialog: Dialog | null;
+  order: RestaurantOrder | undefined;
+  onClose: () => void;
+  onSubmit: (id: string, a: OrderAction) => void;
 }) {
   const p = usePalette();
-  return (
-    <>
-      {order.items.map((i, index) => (
-        <View key={i.id} style={{ gap: 10 }}>
-          {index > 0 && <Line />}
-          <Row style={{ alignItems: "flex-start" }}>
-            {toggle ? (
-              <Pressable
-                accessibilityRole="checkbox"
-                accessibilityLabel={i.name}
-                accessibilityState={{
-                  checked: order.preparedIds.includes(i.id),
-                }}
-                onPress={() => toggle(i.id)}
-                style={{
-                  minWidth: 44,
-                  minHeight: 44,
-                  justifyContent: "center",
-                }}
-              >
-                <Icon
-                  name={
-                    order.preparedIds.includes(i.id)
-                      ? "checkbox"
-                      : "square-outline"
-                  }
-                  color={order.preparedIds.includes(i.id) ? p.success : p.muted}
-                />
-              </Pressable>
-            ) : (
-              <View
-                style={{
-                  backgroundColor: p.brandSoft,
-                  borderRadius: 8,
-                  padding: 8,
-                }}
-              >
-                <T bold color={p.brand}>
-                  {i.quantity}×
-                </T>
-              </View>
-            )}
-            <View style={{ flex: 1, gap: 3 }}>
-              <T bold>{i.name}</T>
-              {toggle && (
-                <T muted size={12}>
-                  {i.quantity} dona
-                </T>
-              )}
-              {i.note && (
-                <T muted size={12}>
-                  {i.note}
-                </T>
-              )}
-            </View>
-            {!toggle && (
-              <T bold size={13} style={moneyStyle}>
-                {money(i.quantity * i.price)}
-              </T>
-            )}
-          </Row>
-        </View>
-      ))}
-    </>
-  );
-}
-function PriceRows({ order }: { order: RestaurantOrder }) {
-  const p = usePalette();
-  return (
-    <>
-      <Line />
-      <Row style={{ justifyContent: "space-between" }}>
-        <T muted>Taomlar</T>
-        <T>{money(subtotal(order))}</T>
-      </Row>
-      <Row style={{ justifyContent: "space-between" }}>
-        <T muted>Yetkazish (taksi)</T>
-        <T>{money(order.fee)}</T>
-      </Row>
-      <Line />
-      <Row style={{ justifyContent: "space-between", flexWrap: "wrap" }}>
-        <T bold>Jami · naqd</T>
-        <T size={20} bold color={p.brand} style={moneyStyle}>
-          {money(total(order))}
-        </T>
-      </Row>
-    </>
-  );
-}
-function Customer({ order }: { order: RestaurantOrder }) {
-  const p = usePalette();
-  return (
-    <Card>
-      <T bold size={16}>
-        Mijoz ma’lumotlari
-      </T>
-      <Row>
-        <Icon name="person-outline" color={p.muted} />
-        <T bold>{order.customer}</T>
-      </Row>
-      <Row>
-        <Icon name="call-outline" color={p.muted} />
-        <T>{order.phone}</T>
-      </Row>
-      <Row style={{ alignItems: "flex-start" }}>
-        <Icon name="location-outline" color={p.muted} />
-        <T style={{ flex: 1 }}>{order.address}</T>
-      </Row>
-    </Card>
-  );
-}
-function Timer({ order }: { order: RestaurantOrder }) {
-  const p = usePalette();
-  const [now, setNow] = useState(Date.now);
-  useEffect(() => {
-    const id = setInterval(() => setNow(Date.now()), 1000);
-    return () => clearInterval(id);
-  }, []);
-  const sec = Math.max(
-    0,
-    Math.ceil(
-      ((order.startedAt ?? now) +
-        (order.preparationMinutes ?? 20) * 60000 -
-        now) /
-        1000,
-    ),
-  );
-  return (
-    <Card style={{ alignItems: "center", backgroundColor: p.brandSoft }}>
-      <T muted>Qolgan tayyorlash vaqti</T>
-      <T size={48} bold color={p.brand} style={moneyStyle}>
-        {String(Math.floor(sec / 60)).padStart(2, "0")}:
-        {String(sec % 60).padStart(2, "0")}
-      </T>
-      <T size={12} muted>
-        {sec === 0 ? "Belgilangan vaqt tugadi" : "Buyurtmani tayyorlang"}
-      </T>
-    </Card>
-  );
-}
-function OrderCard({
-  order,
-  onOpen,
-  onAccept,
-  onReject,
-}: {
-  order: RestaurantOrder;
-  onOpen: () => void;
-  onAccept: () => void;
-  onReject: () => void;
-}) {
-  const p = usePalette();
-  const status = STATUS[order.status];
-  return (
-    <Card>
-      <Pressable
-        accessibilityRole="button"
-        accessibilityLabel={"Buyurtma #" + order.id + " tafsilotlari"}
-        onPress={onOpen}
-        style={{ gap: 9 }}
-      >
-        <Row style={{ justifyContent: "space-between", flexWrap: "wrap" }}>
-          <T size={17} bold>
-            #{order.id}
-          </T>
-          <Badge label={status.label} tone={status.tone} />
-          <T muted size={12}>
-            {order.time}
-          </T>
-        </Row>
-        <T bold>{order.customer}</T>
-        <T muted size={13}>
-          {order.items.map((i) => i.quantity + "× " + i.name).join(" · ")}
-        </T>
-        <Row style={{ justifyContent: "space-between", flexWrap: "wrap" }}>
-          <T bold size={17} color={p.brand} style={moneyStyle}>
-            {money(total(order))}
-          </T>
-          <Icon name="chevron-forward" color={p.muted} />
-        </Row>
-      </Pressable>
-      {order.status === "new" ? (
-        <>
-          <Line />
-          <Row style={{ flexWrap: "wrap" }}>
-            <Button
-              label="Rad etish"
-              variant="danger"
-              onPress={onReject}
-              style={{ flex: 1, minWidth: 100 }}
-            />
-            <Button
-              label="Qabul qilish"
-              onPress={onAccept}
-              style={{ flex: 1, minWidth: 120 }}
-            />
-          </Row>
-        </>
-      ) : (
-        !isClosed(order) && (
-          <Button
-            variant="outline"
-            label={
-              order.status === "preparing"
-                ? "Tayyorlash jarayoni"
-                : order.status === "ready"
-                  ? "Taksiga topshirish"
-                  : "Yetkazish tasdig‘i"
-            }
-            onPress={onOpen}
-            icon="arrow-forward"
-          />
-        )
-      )}
-    </Card>
-  );
-}
-function Stat({
-  label,
-  value,
-  icon,
-}: {
-  label: string;
-  value: string;
-  icon: IconName;
-}) {
-  const p = usePalette();
-  return (
-    <Card style={{ flexGrow: 1, flexBasis: 135, minWidth: 0 }}>
-      <Icon name={icon} color={p.brand} />
-      <T size={12} muted>
-        {label}
-      </T>
-      <T size={19} bold style={moneyStyle}>
-        {value}
-      </T>
-    </Card>
-  );
-}
-function Footer({ children }: { children: ReactNode }) {
-  const p = usePalette();
-  return (
-    <View
-      style={{
-        backgroundColor: p.card,
-        paddingHorizontal: 16,
-        paddingVertical: 12,
-        borderTopWidth: StyleSheet.hairlineWidth,
-        borderColor: p.line,
-        gap: 8,
-      }}
-    >
-      {children}
-    </View>
-  );
-}
-
-export default function RestaurantPreview() {
-  const system = useColorScheme();
-  const [theme, setTheme] = useState<"light" | "dark" | null>(null);
-  const isDark = (theme ?? system) === "dark";
-  const p = isDark ? dark : light;
-  const [tab, setTab] = useState<Tab>("dashboard");
-  const [page, setPage] = useState<Page | null>(null);
-  const [selected, setSelected] = useState<string | null>(null);
-  const [dialog, setDialog] = useState<Dialog | null>(null);
-  const [orders, setOrders] = useState(demoOrders);
-  const [menu, setMenu] = useState(() => demoMenu.map((x) => ({ ...x })));
-  const [online, setOnline] = useState(true);
-  const [notice, setNotice] = useState(true);
-  const [unread, setUnread] = useState(true);
-  const [query, setQuery] = useState("");
-  const [filter, setFilter] = useState("Barchasi");
-  const [category, setCategory] = useState("Barchasi");
-  const [minutes, setMinutes] = useState("20");
-  const [reason, setReason] = useState(reasons[0]);
-  const [other, setOther] = useState("");
-  const [confirmed, setConfirmed] = useState(false);
-  const order = orders.find((x) => x.id === selected);
-  const newOrders = orders.filter((x) => x.status === "new");
-  const active = orders.filter((x) => !isClosed(x) && x.status !== "new");
-  const completed = orders.filter((x) => x.status === "completed");
-  const revenue = completed.reduce((a, x) => a + subtotal(x), 0);
-  const switchTab = (next: Tab) => {
-    setTab(next);
-    setPage(null);
-    setQuery("");
-    setFilter("Barchasi");
-    setCategory("Barchasi");
-  };
-  const openPage = (next: Page, id?: string) => {
-    setPage(next);
-    setQuery("");
-    setFilter("Barchasi");
-    if (id) setSelected(id);
-  };
-  const back = () => {
-    setPage(null);
-    setQuery("");
-    setFilter("Barchasi");
-  };
-  useEffect(() => {
-    const sub = BackHandler.addEventListener("hardwareBackPress", () => {
-      if (dialog) {
-        setDialog(null);
-        return true;
-      }
-      if (page) {
-        back();
-        return true;
-      }
-      if (tab !== "dashboard") {
-        switchTab("dashboard");
-        return true;
-      }
-      return false;
-    });
-    return () => sub.remove();
-  }, [dialog, page, tab]);
-  const act = (id: string, action: OrderAction) =>
-    setOrders((prev) =>
-      prev.map((o) => (o.id === id ? applyOrderAction(o, action) : o)),
-    );
-  const showDialog = (id: string, next: Dialog) => {
-    setSelected(id);
-    setMinutes("20");
-    setReason(reasons[0]);
-    setOther("");
-    setConfirmed(false);
-    setDialog(next);
-  };
-  const card = (o: RestaurantOrder) => (
-    <OrderCard
-      key={o.id}
-      order={o}
-      onOpen={() => openPage("details", o.id)}
-      onAccept={() => showDialog(o.id, "accept")}
-      onReject={() => showDialog(o.id, "reject")}
-    />
-  );
-  const match = (o: RestaurantOrder) =>
-    [o.id, o.customer, ...o.items.map((i) => i.name)]
-      .join(" ")
-      .toLowerCase()
-      .includes(query.trim().toLowerCase());
-  const title =
-    page === "new"
-      ? "Yangi buyurtmalar"
-      : page === "details"
-        ? "Buyurtma #" + (order?.id ?? "")
-        : page === "alert"
-          ? "Yangi buyurtma"
-          : page === "history"
-            ? "Buyurtmalar tarixi"
-            : page === "notifications"
-              ? "Bildirishnomalar"
-              : (tabs.find((x) => x.id === tab)?.label ?? "");
-  let body: ReactNode;
-  let footer: ReactNode = null;
-  if (page === "details" && order) {
-    body = (
-      <>
-        <Row style={{ justifyContent: "space-between", flexWrap: "wrap" }}>
-          <Badge
-            label={STATUS[order.status].label}
-            tone={STATUS[order.status].tone}
-          />
-          <T muted>Soat {order.time}</T>
-        </Row>
-        {order.status === "preparing" && <Timer order={order} />}
-        {order.status === "ready" && (
-          <Info
-            icon="car-outline"
-            title="Taom jo‘natishga tayyor"
-            body="Taksini restoran mustaqil chaqiradi. Haydovchiga manzil va mijoz raqamini bering."
-          />
-        )}
-        {["dispatched", "awaiting_customer", "completed"].includes(
-          order.status,
-        ) && (
-          <Card>
-            <T bold size={16}>
-              Yetkazishni tasdiqlash
-            </T>
-            {[
-              { label: "Restoran tasdig‘i", done: order.restaurantConfirmed },
-              { label: "Mijoz tasdig‘i", done: order.customerConfirmed },
-            ].map((x) => (
-              <Row key={x.label}>
-                <Icon
-                  name={x.done ? "checkmark-circle" : "time-outline"}
-                  color={x.done ? p.success : p.muted}
-                />
-                <View style={{ flex: 1 }}>
-                  <T bold>{x.label}</T>
-                  <T muted size={12}>
-                    {x.done ? "Tasdiqlangan" : "Kutilmoqda"}
-                  </T>
-                </View>
-              </Row>
-            ))}
-            <Line />
-            <T muted size={12}>
-              Har ikkala tomon tasdiqlagach, buyurtma yakunlanadi.
-            </T>
-            {!order.customerConfirmed && (
-              <Button
-                label="Demo: mijoz tasdig‘i"
-                variant="outline"
-                onPress={() => act(order.id, { type: "confirm_customer" })}
-              />
-            )}
-          </Card>
-        )}
-        <Customer order={order} />
-        {order.note && (
-          <Info
-            icon="chatbubble-ellipses-outline"
-            title="Mijoz izohi"
-            body={order.note}
-          />
-        )}
-        <Card>
-          <Section
-            title={
-              order.status === "preparing"
-                ? "Tayyorlash ro‘yxati"
-                : "Buyurtma tarkibi"
-            }
-          />
-          <ItemRows
-            order={order}
-            toggle={
-              order.status === "preparing"
-                ? (id) => act(order.id, { type: "toggle_item", id })
-                : undefined
-            }
-          />
-          <PriceRows order={order} />
-        </Card>
-        {order.rejectionReason && (
-          <Info
-            icon="alert-circle-outline"
-            title="Rad etish sababi"
-            body={order.rejectionReason}
-          />
-        )}
-        <Card>
-          <T size={16} bold>
-            Buyurtma tarixi
-          </T>
-          {order.events.map((e, i) => (
-            <Row key={i} style={{ alignItems: "flex-start" }}>
-              <Icon name="time-outline" size={18} color={p.muted} />
-              <T style={{ flex: 1 }}>{e.label}</T>
-              <T muted size={12}>
-                {e.time}
-              </T>
-            </Row>
-          ))}
-        </Card>
-      </>
-    );
-    if (order.status === "new")
-      footer = (
-        <Footer>
-          <Row style={{ flexWrap: "wrap" }}>
-            <Button
-              label="Rad etish"
-              variant="danger"
-              onPress={() => showDialog(order.id, "reject")}
-              style={{ flex: 1, minWidth: 100 }}
-            />
-            <Button
-              label="Qabul qilish"
-              onPress={() => showDialog(order.id, "accept")}
-              style={{ flex: 1, minWidth: 120 }}
-            />
-          </Row>
-        </Footer>
-      );
-    if (order.status === "preparing")
-      footer = (
-        <Footer>
-          <T muted size={12}>
-            {order.preparedIds.length} / {order.items.length} ta taom tayyor
-          </T>
-          <Button
-            label="Taom tayyor"
-            icon="checkmark-circle-outline"
-            disabled={
-              !order.items.every((i) => order.preparedIds.includes(i.id))
-            }
-            onPress={() => act(order.id, { type: "ready" })}
-          />
-        </Footer>
-      );
-    if (order.status === "ready")
-      footer = (
-        <Footer>
-          <Button
-            icon="car-outline"
-            label="Taksiga topshirildi"
-            onPress={() => act(order.id, { type: "dispatch" })}
-          />
-        </Footer>
-      );
-    if (["dispatched", "awaiting_customer"].includes(order.status))
-      footer = (
-        <Footer>
-          <Button
-            icon="checkmark-circle-outline"
-            label={
-              order.restaurantConfirmed
-                ? "Mijoz tasdig‘i kutilmoqda"
-                : "Yetkazilganini tasdiqlash"
-            }
-            disabled={order.restaurantConfirmed}
-            onPress={() => act(order.id, { type: "confirm_restaurant" })}
-          />
-        </Footer>
-      );
-  } else if (page === "alert" && order) {
-    body = (
-      <>
-        <Card
-          style={{
-            backgroundColor: "#202D42",
-            borderColor: "#354258",
-            alignItems: "center",
-            paddingVertical: 28,
-          }}
-        >
-          <Icon name="notifications" color="#FFA661" size={48} />
-          <T bold color="#FFA661">
-            YANGI BUYURTMA
-          </T>
-          <T size={36} color="#FFFFFF" bold>
-            #{order.id}
-          </T>
-          <T color="#DDE6F3">
-            {order.customer} · {order.time}
-          </T>
-          <T color="#FFFFFF" size={25} bold>
-            {money(total(order))}
-          </T>
-          <T color="#DDE6F3">Naqd pul · Taksi orqali</T>
-        </Card>
-        <Card>
-          <ItemRows order={order} />
-          <PriceRows order={order} />
-        </Card>
-      </>
-    );
-    footer = (
-      <Footer>
-        <Button
-          label="Qabul qilish"
-          onPress={() => showDialog(order.id, "accept")}
-        />
-        <Button
-          label="Batafsil"
-          variant="outline"
-          onPress={() => openPage("details", order.id)}
-        />
-        <Button
-          label="Rad etish"
-          variant="danger"
-          onPress={() => showDialog(order.id, "reject")}
-        />
-      </Footer>
-    );
-  } else if (page === "notifications") {
-    body = (
-      <>
-        <Row style={{ justifyContent: "space-between", flexWrap: "wrap" }}>
-          <T bold>{unread ? "Yangi bildirishnomalar" : "Barchasi o‘qilgan"}</T>
-          <Button
-            label="Hammasini o‘qish"
-            variant="quiet"
-            onPress={() => setUnread(false)}
-          />
-        </Row>
-        {newOrders.map((o) => (
-          <Pressable
-            key={o.id}
-            onPress={() => {
-              setUnread(false);
-              openPage("alert", o.id);
-            }}
-            accessibilityRole="button"
-          >
-            <Card>
-              <Row>
-                <Icon name="notifications-outline" color={p.brand} />
-                <View style={{ flex: 1, gap: 4 }}>
-                  <T bold>Yangi buyurtma #{o.id}</T>
-                  <T muted>
-                    {o.customer} · {money(total(o))}
-                  </T>
-                </View>
-                {unread && <Badge label="Yangi" tone="warning" />}
-              </Row>
-            </Card>
-          </Pressable>
-        ))}
-        {newOrders.length === 0 && <Empty label="Yangi bildirishnoma yo‘q" />}
-      </>
-    );
-  } else if (page === "new" || page === "history" || tab === "orders") {
-    const scope =
-      page === "new"
-        ? newOrders
-        : page === "history"
-          ? orders.filter(isClosed)
-          : orders.filter((x) => !isClosed(x));
-    const filters =
-      page === "history"
-        ? ["Barchasi", "Yakunlandi", "Rad etilgan", "Bekor qilingan"]
-        : page === "new"
-          ? ["Barchasi"]
-          : [
-              "Barchasi",
-              "Yangi",
-              "Tayyorlanmoqda",
-              "Tayyor",
-              "Yetkazilmoqda",
-              "Mijoz kutilmoqda",
-            ];
-    const visible = scope.filter(
-      (o) =>
-        match(o) &&
-        (filter === "Barchasi" || STATUS[o.status].label === filter),
-    );
-    body = (
-      <>
-        <Search
-          value={query}
-          onChange={setQuery}
-          placeholder="Buyurtma raqami yoki mijoz"
-        />
-        {filters.length > 1 && (
-          <Chips items={filters} value={filter} onChange={setFilter} />
-        )}
-        <Row style={{ justifyContent: "space-between" }}>
-          <T muted>{visible.length} ta buyurtma</T>
-          {!page && (
-            <Button
-              label="Tarix"
-              variant="quiet"
-              icon="time-outline"
-              onPress={() => openPage("history")}
-            />
-          )}
-        </Row>
-        {visible.length ? visible.map(card) : <Empty />}
-      </>
-    );
-  } else if (tab === "dashboard") {
-    body = (
-      <>
-        <Card>
-          <Row>
-            <View style={{ flex: 1, gap: 4 }}>
-              <Row>
-                <View
-                  style={{
-                    width: 9,
-                    height: 9,
-                    borderRadius: 5,
-                    backgroundColor: online ? p.success : p.danger,
-                  }}
-                />
-                <T bold color={online ? p.success : p.danger}>
-                  {online ? "Restoran ochiq" : "Restoran yopiq"}
-                </T>
-              </Row>
-              <T size={12} muted>
-                09:00 – 23:00 · Ish vaqti
-              </T>
-            </View>
-            <Switch
-              accessibilityLabel="Restoran ochiq"
-              value={online}
-              onValueChange={setOnline}
-              trackColor={{ false: p.line, true: "#258655" }}
-              thumbColor="#FFF"
-            />
-          </Row>
-        </Card>
-        {newOrders.length > 0 && (
-          <Card style={{ backgroundColor: p.brandSoft, borderColor: p.brand }}>
-            <Row style={{ justifyContent: "space-between" }}>
-              <Icon name="notifications" color={p.brand} />
-              <View style={{ flex: 1 }}>
-                <T size={18} bold color={p.brand}>
-                  {newOrders.length} ta yangi buyurtma
-                </T>
-                <T muted size={12}>
-                  Qabul qilishni kutmoqda
-                </T>
-              </View>
-            </Row>
-            <Button
-              label="Buyurtmalarni ko‘rish"
-              onPress={() => openPage("new")}
-            />
-          </Card>
-        )}
-        <Section title="Bugungi ko‘rsatkichlar" />
-        <View style={styles.stats}>
-          <Stat
-            label="Buyurtmalar"
-            value={String(orders.length)}
-            icon="receipt-outline"
-          />
-          <Stat
-            label="Taom savdosi"
-            value={money(revenue)}
-            icon="wallet-outline"
-          />
-          <Stat
-            label="Yakunlangan"
-            value={String(completed.length)}
-            icon="checkmark-circle-outline"
-          />
-          <Stat
-            label="Faol buyurtmalar"
-            value={String(active.length)}
-            icon="time-outline"
-          />
-        </View>
-        <Section
-          title="Yangi buyurtmalar"
-          action="Barchasi"
-          onPress={() => openPage("new")}
-        />
-        {newOrders.length ? (
-          newOrders.slice(0, 2).map(card)
-        ) : (
-          <Empty label="Yangi buyurtma yo‘q" />
-        )}
-        <Section
-          title="Faol buyurtmalar"
-          action="Barchasi"
-          onPress={() => switchTab("orders")}
-        />
-        {active.length ? active.slice(0, 3).map(card) : <Empty />}
-      </>
-    );
-  } else if (tab === "menu") {
-    const visible = menu.filter(
-      (x) =>
-        (category === "Barchasi" || x.category === category) &&
-        x.name.toLowerCase().includes(query.trim().toLowerCase()),
-    );
-    body = (
-      <>
-        <Info
-          icon="information-circle-outline"
-          title="Menyu boshqaruvi"
-          body="Narxlar va taom ma’lumotlarini faqat administrator o‘zgartiradi. Siz mavjudlikni boshqarishingiz mumkin."
-        />
-        <Search value={query} onChange={setQuery} placeholder="Taom nomi" />
-        <Chips
-          items={["Barchasi", "Milliy taomlar", "Kaboblar", "Somsa"]}
-          value={category}
-          onChange={setCategory}
-        />
-        {visible.length ? (
-          visible.map((x) => (
-            <Card key={x.id}>
-              <Row>
-                <View
-                  style={{
-                    width: 56,
-                    height: 56,
-                    borderRadius: 12,
-                    backgroundColor: p.brandSoft,
-                    overflow: "hidden",
-                    alignItems: "center",
-                    justifyContent: "center",
-                  }}
-                >
-                  {x.id === "somsa" ? (
-                    <Image source={somsa} style={{ width: 56, height: 56 }} />
-                  ) : (
-                    <Icon name="restaurant-outline" color={p.brand} size={26} />
-                  )}
-                </View>
-                <View style={{ flex: 1, gap: 4 }}>
-                  <T bold>{x.name}</T>
-                  <T color={p.brand} bold>
-                    {money(x.price)}
-                  </T>
-                  <T size={12} muted>
-                    {x.available ? "Mavjud" : "Mavjud emas"}
-                  </T>
-                </View>
-                <Switch
-                  accessibilityLabel={x.name + " mavjudligi"}
-                  value={x.available}
-                  onValueChange={(v) =>
-                    setMenu((prev) =>
-                      prev.map((a) =>
-                        a.id === x.id ? { ...a, available: v } : a,
-                      ),
-                    )
-                  }
-                  trackColor={{ false: p.line, true: "#258655" }}
-                  thumbColor="#FFF"
-                />
-              </Row>
-            </Card>
-          ))
-        ) : (
-          <Empty label="Taom topilmadi" />
-        )}
-      </>
-    );
-  } else if (tab === "reports") {
-    const groups = [
-      { label: "Yangi", n: newOrders.length },
-      { label: "Jarayonda", n: active.length },
-      { label: "Yakunlangan", n: completed.length },
-      {
-        label: "Rad / bekor",
-        n: orders.filter((o) => ["rejected", "cancelled"].includes(o.status))
-          .length,
-      },
-    ];
-    const max = Math.max(1, ...groups.map((g) => g.n));
-    const popular = Object.entries(
-      completed
-        .flatMap((o) => o.items)
-        .reduce<Record<string, number>>(
-          (acc, i) => ({ ...acc, [i.name]: (acc[i.name] ?? 0) + i.quantity }),
-          {},
-        ),
-    ).sort((a, b) => b[1] - a[1]);
-    body = (
-      <>
-        <Info
-          icon="information-circle-outline"
-          title="Demo hisobot"
-          body="Faqat sinov buyurtmalari hisoblanadi. Yetkazish haqi taom savdosiga kiritilmaydi."
-        />
-        <View style={styles.stats}>
-          <Stat
-            label="Taom savdosi"
-            value={money(revenue)}
-            icon="cash-outline"
-          />
-          <Stat
-            label="Yakunlangan"
-            value={String(completed.length)}
-            icon="receipt-outline"
-          />
-          <Stat
-            label="O‘rtacha chek (taom)"
-            value={money(completed.length ? revenue / completed.length : 0)}
-            icon="trending-up-outline"
-          />
-          <Stat
-            label="Jami buyurtmalar"
-            value={String(orders.length)}
-            icon="bag-outline"
-          />
-        </View>
-        <Card>
-          <Section title="Buyurtmalar taqsimoti" />
-          {groups.map((g) => (
-            <View key={g.label} style={{ gap: 6 }}>
-              <Row style={{ justifyContent: "space-between" }}>
-                <T muted>{g.label}</T>
-                <T bold>{g.n}</T>
-              </Row>
-              <View
-                style={{
-                  height: 10,
-                  borderRadius: 6,
-                  backgroundColor: p.line,
-                  overflow: "hidden",
-                }}
-              >
-                <View
-                  style={{
-                    height: 10,
-                    width: `${(g.n / max) * 100}%`,
-                    backgroundColor: p.brand,
-                    borderRadius: 6,
-                  }}
-                />
-              </View>
-            </View>
-          ))}
-        </Card>
-        <Card>
-          <Section title="Ko‘p sotilgan taomlar" />
-          {popular.map(([name, n]) => (
-            <Row key={name} style={{ justifyContent: "space-between" }}>
-              <T>{name}</T>
-              <T bold>{n} dona</T>
-            </Row>
-          ))}
-          {!popular.length && <T muted>Hozircha ma’lumot yo‘q</T>}
-        </Card>
-      </>
-    );
-  } else {
-    body = (
-      <>
-        <Card>
-          <Row>
-            <Image source={logo} style={styles.logo} />
-            <View style={{ flex: 1, gap: 5 }}>
-              <T bold size={18}>
-                Osh Markazi — Chilonzor
-              </T>
-              <Badge label="Demo restoran" tone="warning" />
-              <T muted size={12}>
-                Restoran akkaunti · Sinov rejimi
-              </T>
-            </View>
-          </Row>
-        </Card>
-        <Card>
-          <Section title="Restoran sozlamalari" />
-          <SwitchRow
-            icon="storefront-outline"
-            label="Restoran ochiq"
-            value={online}
-            onChange={setOnline}
-          />
-          <Line />
-          <SwitchRow
-            icon="moon-outline"
-            label="Tungi rejim"
-            value={isDark}
-            onChange={(v) => setTheme(v ? "dark" : "light")}
-          />
-          <Line />
-          <SwitchRow
-            icon="notifications-outline"
-            label="Demo bildirishnomalar"
-            value={notice}
-            onChange={setNotice}
-          />
-          <Line />
-          <Row>
-            <Icon name="language-outline" color={p.muted} />
-            <View style={{ flex: 1 }}>
-              <T bold>Ilova tili</T>
-              <T muted size={12}>
-                O‘zbekcha
-              </T>
-            </View>
-          </Row>
-        </Card>
-        <Card>
-          <T size={16} bold>
-            Akkaunt va yordam
-          </T>
-          <T muted>
-            Parolni almashtirish, chiqish va restoran akkauntini bog‘lash
-            haqiqiy backend ulanadigan bosqichda ishga tushadi.
-          </T>
-        </Card>
-        <Button
-          label="Demo ma’lumotlarini tiklash"
-          variant="outline"
-          onPress={() => {
-            setOrders(demoOrders());
-            setMenu(demoMenu.map((x) => ({ ...x })));
-            setOnline(true);
-            setUnread(true);
-          }}
-        />
-      </>
-    );
-  }
-  const allowedMinutes =
+  const [minutes, setMinutes] = useState("20"),
+    [reason, setReason] = useState(reasons[0]),
+    [other, setOther] = useState(""),
+    [confirmed, setConfirmed] = useState(false);
+  const valid =
     /^\d{1,3}$/.test(minutes) && Number(minutes) >= 5 && Number(minutes) <= 180;
   const rejection = reason === reasons[3] ? other.trim() : reason;
+  const accept = dialog?.kind === "accept";
   return (
-    <PaletteContext.Provider value={p}>
-      <SafeAreaView
-        edges={["top", "bottom", "left", "right"]}
-        style={{ flex: 1, backgroundColor: p.bg }}
-      >
-        <StatusBar style={isDark ? "light" : "dark"} />
-        <View
-          style={[
-            styles.header,
-            { borderColor: p.line, backgroundColor: p.card },
-          ]}
+    <Modal
+      transparent
+      visible={!!dialog && !!order}
+      animationType={accept ? "slide" : "fade"}
+      onRequestClose={onClose}
+      statusBarTranslucent
+      navigationBarTranslucent
+    >
+      <SafeAreaView style={{ flex: 1, backgroundColor: "#0006" }}>
+        <KeyboardAvoidingView
+          behavior={Platform.OS === "ios" ? "padding" : undefined}
+          style={{
+            flex: 1,
+            justifyContent: accept ? "flex-end" : "center",
+            paddingHorizontal: accept ? 0 : 16,
+          }}
         >
-          <Row style={{ justifyContent: "space-between" }}>
-            {page ? (
-              <>
-                <IconButton name="arrow-back" label="Orqaga" onPress={back} />
-                <T size={18} bold style={{ flex: 1 }}>
-                  {title}
-                </T>
-              </>
-            ) : (
-              <>
-                <Image source={logo} style={styles.logoSmall} />
-                <View style={{ flex: 1, gap: 2 }}>
-                  <T size={10} bold color={p.brand}>
-                    ZARFOOD24 BUSINESS · DEMO
-                  </T>
-                  <T bold size={16}>
-                    {tab === "dashboard" ? "Osh Markazi" : title}
-                  </T>
-                  <T muted size={11}>
-                    Chilonzor · Sinov muhiti
-                  </T>
-                </View>
-                <IconButton
-                  name={isDark ? "sunny-outline" : "moon-outline"}
-                  label="Rang rejimini almashtirish"
-                  onPress={() => setTheme(isDark ? "light" : "dark")}
-                />
-                <IconButton
-                  name={
-                    notice && unread && newOrders.length
-                      ? "notifications"
-                      : "notifications-outline"
-                  }
-                  label="Bildirishnomalar"
-                  onPress={() => openPage("notifications")}
-                />
-              </>
-            )}
-          </Row>
-        </View>
-        <ScrollView
-          key={page ?? tab}
-          contentContainerStyle={styles.content}
-          keyboardShouldPersistTaps="handled"
-          showsVerticalScrollIndicator={false}
-        >
-          {body}
-        </ScrollView>
-        {footer}
-        {!page && (
-          <View
-            style={[
-              styles.tabs,
-              { backgroundColor: p.card, borderColor: p.line },
-            ]}
-          >
-            {tabs.map((t) => (
-              <Pressable
-                key={t.id}
-                accessibilityRole="tab"
-                accessibilityState={{ selected: tab === t.id }}
-                onPress={() => switchTab(t.id)}
-                style={{
-                  flex: 1,
-                  minWidth: 0,
-                  minHeight: 56,
-                  alignItems: "center",
-                  justifyContent: "center",
-                  gap: 4,
-                  paddingHorizontal: 2,
-                  paddingVertical: 6,
-                }}
-              >
-                <Icon
-                  name={t.icon}
-                  color={tab === t.id ? p.brand : p.muted}
-                  size={22}
-                />
-                <T
-                  size={10}
-                  bold={tab === t.id}
-                  color={tab === t.id ? p.brand : p.muted}
-                  style={{ textAlign: "center" }}
+          <Pressable
+            style={StyleSheet.absoluteFill}
+            onPress={onClose}
+            accessibilityLabel="Modalni yopish"
+          />
+          {order && (
+            <View style={{ maxHeight: "92%", gap: 12 }}>
+              {accept && (
+                <Card
+                  style={{
+                    marginHorizontal: 16,
+                    backgroundColor: p.card,
+                    padding: 12,
+                    gap: 3,
+                  }}
                 >
-                  {t.label}
-                </T>
-              </Pressable>
-            ))}
-          </View>
-        )}
-        <Modal
-          visible={dialog !== null}
-          transparent
-          animationType="fade"
-          onRequestClose={() => setDialog(null)}
-          statusBarTranslucent
-          navigationBarTranslucent
-        >
-          <SafeAreaView style={{ flex: 1, backgroundColor: "#0009" }}>
-            <KeyboardAvoidingView
-              behavior={Platform.OS === "ios" ? "padding" : undefined}
-              style={{ flex: 1, justifyContent: "flex-end" }}
-            >
+                  <T weight="semi">
+                    {orderNumber(order)} • {order.customer}
+                  </T>
+                  <T muted size={12}>
+                    {order.items.length} ta taom • {money(total(order))}
+                  </T>
+                </Card>
+              )}
               <View
                 style={{
-                  maxHeight: "90%",
                   backgroundColor: p.card,
+                  borderRadius: accept ? 0 : 24,
                   borderTopLeftRadius: 24,
                   borderTopRightRadius: 24,
-                  padding: 18,
+                  padding: 16,
+                  flexShrink: 1,
+                  gap: 12,
                 }}
               >
+                {accept && (
+                  <View
+                    style={{
+                      width: 40,
+                      height: 4,
+                      borderRadius: 3,
+                      backgroundColor: p.line,
+                      alignSelf: "center",
+                    }}
+                  />
+                )}
                 <ScrollView
                   keyboardShouldPersistTaps="handled"
-                  contentContainerStyle={{ gap: 14 }}
+                  bounces={false}
+                  contentContainerStyle={{ gap: 12 }}
                 >
-                  <Row style={{ justifyContent: "space-between" }}>
-                    <T size={21} bold style={{ flex: 1 }}>
-                      {dialog === "accept"
-                        ? "Buyurtmani qabul qilish"
-                        : "Buyurtmani rad etish"}
-                    </T>
-                    <IconButton
-                      name="close"
-                      label="Yopish"
-                      onPress={() => setDialog(null)}
-                    />
+                  <Row style={{ alignItems: "center" }}>
+                    {!accept && (
+                      <View
+                        style={{
+                          backgroundColor: p.dangerSoft,
+                          width: 40,
+                          height: 40,
+                          borderRadius: 20,
+                          justifyContent: "center",
+                          alignItems: "center",
+                        }}
+                      >
+                        <Icon name="cancel" color={p.danger} size={24} />
+                      </View>
+                    )}
+                    <View style={{ flex: 1, gap: 3 }}>
+                      <T size={20} bold>
+                        {accept
+                          ? "Buyurtmani qabul qilish"
+                          : "Buyurtmani rad etish"}
+                      </T>
+                      <T muted size={12}>
+                        {accept
+                          ? "Taxminiy tayyorlash vaqtini belgilang"
+                          : orderNumber(order) + " • " + money(total(order))}
+                      </T>
+                    </View>
+                    <IconButton name="close" label="Yopish" onPress={onClose} />
                   </Row>
-                  <T muted>
-                    Buyurtma #{order?.id} · {order?.customer}
-                  </T>
-                  {dialog === "accept" ? (
+                  {accept ? (
                     <>
-                      <T bold>Tayyorlash vaqti (daqiqa)</T>
-                      <Chips
-                        items={["10", "15", "20", "30", "45", "60"]}
-                        value={minutes}
-                        onChange={setMinutes}
-                      />
+                      <Card
+                        style={{
+                          backgroundColor: p.subtle,
+                          borderRadius: 10,
+                          padding: 12,
+                        }}
+                      >
+                        <Row>
+                          <View style={{ flex: 1, gap: 3 }}>
+                            <T weight="semi" size={13}>
+                              {orderNumber(order)} • {order.items.length} ta
+                              taom
+                            </T>
+                            <T muted size={12}>
+                              {order.customer} • Naqd pul
+                            </T>
+                          </View>
+                          <T size={14} weight="semi" numeric color={p.brand}>
+                            {money(total(order))}
+                          </T>
+                        </Row>
+                      </Card>
+                      <T weight="semi" size={13}>
+                        Tayyorlash vaqti (daqiqa)
+                      </T>
+                      <Row style={{ gap: 6 }}>
+                        {["10", "15", "20", "30", "45"].map((v) => (
+                          <Pressable
+                            accessibilityRole="button"
+                            accessibilityState={{ selected: v === minutes }}
+                            onPress={() => setMinutes(v)}
+                            key={v}
+                            style={{
+                              flex: 1,
+                              minHeight: 44,
+                              backgroundColor:
+                                v === minutes ? p.brandSoft : p.card,
+                              borderColor: v === minutes ? p.brand : p.line,
+                              borderWidth: v === minutes ? 2 : 1,
+                              borderRadius: 10,
+                              alignItems: "center",
+                              justifyContent: "center",
+                            }}
+                          >
+                            <T
+                              weight="semi"
+                              color={v === minutes ? p.brand : p.ink}
+                              numeric
+                            >
+                              {v}
+                            </T>
+                          </Pressable>
+                        ))}
+                      </Row>
+                      <T size={12} muted>
+                        Yoki boshqa vaqt kiriting (daqiqa)
+                      </T>
                       <TextInput
-                        accessibilityLabel="Tayyorlash daqiqalari"
                         value={minutes}
-                        keyboardType="number-pad"
                         onChangeText={setMinutes}
+                        keyboardType="number-pad"
                         maxLength={3}
+                        accessibilityLabel="Tayyorlash daqiqalari"
                         placeholder="5–180"
                         placeholderTextColor={p.muted}
                         style={[
                           styles.input,
-                          { borderColor: p.line, color: p.ink },
+                          { color: p.ink, borderColor: p.line },
                         ]}
                       />
-                      <T size={12} muted>
-                        5 dan 180 daqiqagacha
-                      </T>
                       <Button
-                        label="Qabul qilishni tasdiqlash"
-                        disabled={!allowedMinutes}
-                        onPress={() => {
-                          if (order && allowedMinutes) {
-                            act(order.id, {
-                              type: "accept",
-                              minutes: Number(minutes),
-                            });
-                            setDialog(null);
-                            openPage("details", order.id);
-                          }
-                        }}
+                        label={
+                          valid
+                            ? "Qabul qilish (" + minutes + " daqiqa)"
+                            : "Qabul qilish"
+                        }
+                        icon="check-circle-outline"
+                        disabled={!valid}
+                        onPress={() =>
+                          onSubmit(order.id, {
+                            type: "accept",
+                            minutes: Number(minutes),
+                          })
+                        }
                       />
                     </>
                   ) : (
                     <>
-                      <T bold>Rad etish sababini tanlang</T>
+                      <T weight="semi" size={13}>
+                        Rad etish sababini tanlang
+                      </T>
                       {reasons.map((r) => (
                         <Pressable
-                          key={r}
                           accessibilityRole="radio"
                           accessibilityState={{ selected: reason === r }}
+                          key={r}
                           onPress={() => setReason(r)}
-                          style={{ minHeight: 44, justifyContent: "center" }}
+                          style={{
+                            minHeight: 48,
+                            justifyContent: "center",
+                            paddingHorizontal: 12,
+                            paddingVertical: 8,
+                            backgroundColor: p.subtle,
+                            borderWidth: 1,
+                            borderColor: p.line,
+                            borderRadius: 10,
+                          }}
                         >
                           <Row>
                             <Icon
                               name={
                                 reason === r
-                                  ? "radio-button-on"
-                                  : "radio-button-off"
+                                  ? "radio-button-checked"
+                                  : "radio-button-unchecked"
                               }
-                              color={reason === r ? p.brand : p.muted}
+                              color={reason === r ? p.danger : p.outline}
+                              size={23}
                             />
-                            <T>{r}</T>
+                            <T style={{ flex: 1 }}>{r}</T>
                           </Row>
                         </Pressable>
                       ))}
@@ -1427,16 +488,16 @@ export default function RestaurantPreview() {
                           accessibilityLabel="Rad etish sababi"
                           value={other}
                           onChangeText={setOther}
-                          placeholder="Sababni kiriting"
+                          placeholder="Sababni qisqacha yozing"
                           placeholderTextColor={p.muted}
                           multiline
                           maxLength={300}
                           style={[
                             styles.input,
                             {
-                              borderColor: p.line,
                               color: p.ink,
-                              minHeight: 70,
+                              borderColor: p.line,
+                              minHeight: 65,
                             },
                           ]}
                         />
@@ -1444,73 +505,609 @@ export default function RestaurantPreview() {
                       <Pressable
                         accessibilityRole="checkbox"
                         accessibilityState={{ checked: confirmed }}
-                        onPress={() => setConfirmed((x) => !x)}
+                        onPress={() => setConfirmed((v) => !v)}
                         style={{ minHeight: 44, justifyContent: "center" }}
                       >
                         <Row>
                           <Icon
-                            name={confirmed ? "checkbox" : "square-outline"}
-                            color={confirmed ? p.brand : p.muted}
+                            name={
+                              confirmed
+                                ? "check-box"
+                                : "check-box-outline-blank"
+                            }
+                            color={confirmed ? p.danger : p.muted}
+                            size={23}
                           />
-                          <T style={{ flex: 1 }}>
-                            Buyurtmani rad etishni tasdiqlayman
+                          <T muted size={12} style={{ flex: 1 }}>
+                            Buyurtmani rad etishni tasdiqlayman. Bu amalni ortga
+                            qaytarib bo‘lmaydi.
                           </T>
                         </Row>
                       </Pressable>
-                      <Button
-                        label="Buyurtmani rad etish"
-                        variant="danger"
-                        disabled={!confirmed || !rejection}
-                        onPress={() => {
-                          if (order && confirmed && rejection) {
-                            act(order.id, {
+                      <Row>
+                        <Button
+                          label="Orqaga"
+                          variant="outline"
+                          style={{ flex: 1 }}
+                          onPress={onClose}
+                        />
+                        <Button
+                          label="Rad etish"
+                          variant="dangerSolid"
+                          style={{ flex: 1 }}
+                          disabled={!confirmed || !rejection}
+                          onPress={() =>
+                            onSubmit(order.id, {
                               type: "reject",
                               reason: rejection,
-                            });
-                            setDialog(null);
-                            openPage("details", order.id);
+                            })
                           }
-                        }}
-                      />
+                        />
+                      </Row>
                     </>
                   )}
-                  <Button
-                    label="Orqaga"
-                    variant="outline"
-                    onPress={() => setDialog(null)}
-                  />
-                  <Gap size={4} />
                 </ScrollView>
               </View>
-            </KeyboardAvoidingView>
-          </SafeAreaView>
+            </View>
+          )}
+        </KeyboardAvoidingView>
+      </SafeAreaView>
+    </Modal>
+  );
+}
+
+export default function RestaurantPreview() {
+  const system = useColorScheme();
+  const [theme, setTheme] = useState<"light" | "dark" | null>(null);
+  const [tab, setTab] = useState<Tab>("dashboard");
+  const [routes, setRoutes] = useState<Route[]>([]);
+  const [dialog, setDialog] = useState<Dialog | null>(null);
+  const [message, setMessage] = useState<string | null>(null);
+  const [orders, setOrders] = useState(demoOrders);
+  const [menu, setMenu] = useState(() => demoMenu.map((x) => ({ ...x })));
+  const [online, setOnline] = useState(true),
+    [notice, setNotice] = useState(true),
+    [unread, setUnread] = useState(true);
+  const [query, setQuery] = useState(""),
+    [filter, setFilter] = useState("Barchasi"),
+    [category, setCategory] = useState("Barchasi"),
+    [period, setPeriod] = useState("Bugun");
+  const route = routes[routes.length - 1],
+    page = route?.page,
+    order = orders.find((o) => o.id === route?.id);
+  const fresh = orders.filter((o) => o.status === "new"),
+    active = orders.filter((o) => !isClosed(o));
+  const alertScreen = page === "alert" && !!order,
+    isDark = alertScreen || (theme ?? system) === "dark",
+    p = isDark ? dark : light;
+  const resetSearch = useCallback(() => {
+    setQuery("");
+    setFilter("Barchasi");
+    setCategory("Barchasi");
+  }, []);
+  const goTab = useCallback(
+    (next: Tab) => {
+      setTab(next);
+      setRoutes([]);
+      resetSearch();
+    },
+    [resetSearch],
+  );
+  const open = (next: Page, id?: string) => {
+    setRoutes((prev) => [...prev, { page: next, id }]);
+    resetSearch();
+  };
+  const replace = (next: Page, id?: string) => {
+    setRoutes((prev) => [...prev.slice(0, -1), { page: next, id }]);
+    resetSearch();
+  };
+  const back = useCallback(() => {
+    setRoutes((prev) => prev.slice(0, -1));
+    resetSearch();
+  }, [resetSearch]);
+  useEffect(() => {
+    const sub = BackHandler.addEventListener("hardwareBackPress", () => {
+      if (message) {
+        setMessage(null);
+        return true;
+      }
+      if (dialog) {
+        setDialog(null);
+        return true;
+      }
+      if (routes.length) {
+        back();
+        return true;
+      }
+      if (tab !== "dashboard") {
+        goTab("dashboard");
+        return true;
+      }
+      return false;
+    });
+    return () => sub.remove();
+  }, [dialog, message, routes.length, tab, back, goTab]);
+  const act = (id: string, a: OrderAction) =>
+    setOrders((prev) =>
+      prev.map((o) => (o.id === id ? applyOrderAction(o, a) : o)),
+    );
+  const show = (id: string, kind: Dialog["kind"]) => setDialog({ kind, id });
+  const openDetails = (id: string) => open("details", id);
+  const onSubmit = (id: string, a: OrderAction) => {
+    act(id, a);
+    setDialog(null);
+    if (page === "alert" || page === "details") replace("details", id);
+    else open("details", id);
+  };
+  const orderCard = (
+    o: RestaurantOrder,
+    mode: "new" | "active" | "history",
+  ) => (
+    <OrderCard
+      key={o.id}
+      order={o}
+      mode={mode}
+      onOpen={() => openDetails(o.id)}
+      onAccept={() => show(o.id, "accept")}
+      onReject={() => show(o.id, "reject")}
+    />
+  );
+  const matches = (o: RestaurantOrder) =>
+    [orderNumber(o), o.customer, ...o.items.map((i) => i.name)]
+      .join(" ")
+      .toLowerCase()
+      .includes(query.trim().toLowerCase());
+  let header: ReactNode,
+    body: ReactNode,
+    footer: ReactNode = null;
+  if (page === "details" && order) {
+    const o = order,
+      s = o.status;
+    const confirmation = [
+      "dispatched",
+      "awaiting_customer",
+      "completed",
+    ].includes(s);
+    header = (
+      <Header
+        title={orderNumber(o)}
+        subtitle={
+          s === "preparing"
+            ? "Oshxona jarayoni"
+            : s === "ready"
+              ? "Topshirishga tayyor"
+              : confirmation
+                ? "Ikki tomonlama tasdiqlash"
+                : "Bugun, " + o.time
+        }
+        status={o}
+        onBack={back}
+      />
+    );
+    if (s === "preparing") {
+      body = <Preparation order={o} onAction={(a) => act(o.id, a)} />;
+      footer = (
+        <Footer>
+          <Button
+            label="Taom tayyor bo‘ldi"
+            icon="task-alt"
+            variant="success"
+            disabled={!o.items.every((i) => o.preparedIds.includes(i.id))}
+            onPress={() => act(o.id, { type: "ready" })}
+          />
+        </Footer>
+      );
+    } else if (s === "ready") {
+      body = (
+        <>
+          <Notice
+            icon="local-taxi"
+            title="Mustaqil taksi yetkazib berishi"
+            body="Taksini restoran o‘zi mustaqil chaqiradi. Buyurtmani haydovchiga topshirgach, quyidagi tugmani bosing."
+          />
+          <CustomerCard order={o} />
+          <ItemsCard order={o} ready />
+        </>
+      );
+      footer = (
+        <Footer>
+          <Button
+            label="Taksiga topshirish"
+            icon="local-taxi"
+            onPress={() => act(o.id, { type: "dispatch" })}
+          />
+        </Footer>
+      );
+    } else if (confirmation) {
+      body = <Confirmation order={o} onAction={(a) => act(o.id, a)} />;
+      if (s !== "completed")
+        footer = (
+          <Footer>
+            <Button
+              icon="verified"
+              label={
+                o.restaurantConfirmed
+                  ? "Mijoz tasdig‘i kutilmoqda"
+                  : "Yetkazilganini tasdiqlash"
+              }
+              disabled={o.restaurantConfirmed}
+              onPress={() => act(o.id, { type: "confirm_restaurant" })}
+            />
+          </Footer>
+        );
+    } else {
+      body = (
+        <>
+          <CustomerCard order={o} showNote />
+          <ItemsCard order={o} />
+          {o.rejectionReason && (
+            <Notice
+              icon="cancel"
+              tone="danger"
+              title="Rad etish sababi"
+              body={o.rejectionReason}
+            />
+          )}
+          <OrderHistory order={o} />
+        </>
+      );
+      if (s === "new")
+        footer = (
+          <Footer>
+            <Row style={{ gap: 8 }}>
+              <Button
+                label="Rad etish"
+                variant="danger"
+                style={{ flex: 1 }}
+                onPress={() => show(o.id, "reject")}
+              />
+              <Button
+                label="Buyurtmani qabul qilish"
+                icon="check-circle-outline"
+                style={{ flex: 2 }}
+                onPress={() => show(o.id, "accept")}
+              />
+            </Row>
+          </Footer>
+        );
+    }
+  } else if (alertScreen && order) {
+    header = (
+      <View style={{ paddingHorizontal: 16, paddingVertical: 10 }}>
+        <Row style={{ justifyContent: "space-between" }}>
+          <View
+            style={{
+              backgroundColor: "#FF7A00",
+              paddingVertical: 7,
+              paddingHorizontal: 12,
+              borderRadius: 18,
+            }}
+          >
+            <Row style={{ gap: 5 }}>
+              <Icon name="notifications-active" size={18} color="#111827" />
+              <T weight="semi" color="#111827">
+                Yangi buyurtma
+              </T>
+            </Row>
+          </View>
+          <IconButton name="close" label="Yopish" onPress={back} />
+        </Row>
+      </View>
+    );
+    body = <Incoming order={order} />;
+    footer = (
+      <View style={{ padding: 16, gap: 10 }}>
+        <Button
+          label="Buyurtmani qabul qilish"
+          icon="check-circle-outline"
+          onPress={() => show(order.id, "accept")}
+        />
+        <Row>
+          <Button
+            label="Tafsilotlar"
+            variant="outline"
+            onPress={() => replace("details", order.id)}
+            style={{ flex: 1 }}
+          />
+          <Button
+            label="Rad etish"
+            variant="danger"
+            onPress={() => show(order.id, "reject")}
+            style={{ flex: 1 }}
+          />
+        </Row>
+      </View>
+    );
+  } else if (page === "notifications") {
+    header = (
+      <Header
+        title="Bildirishnomalar"
+        onBack={back}
+        action={
+          <Button
+            label="Barchasini o‘qish"
+            variant="quiet"
+            small
+            onPress={() => setUnread(false)}
+          />
+        }
+      />
+    );
+    body = (
+      <Notifications
+        orders={orders}
+        unread={unread}
+        onRead={() => setUnread(false)}
+        onOpen={(o) => open(o.status === "new" ? "alert" : "details", o.id)}
+      />
+    );
+  } else if (page === "new" || page === "history" || tab === "orders") {
+    const scope =
+      page === "new"
+        ? fresh
+        : page === "history"
+          ? orders.filter(isClosed)
+          : active;
+    const filters =
+      page === "history"
+        ? ["Barchasi", "Yakunlandi", "Bekor qilingan", "Rad etilgan"]
+        : [
+            "Barchasi",
+            "Yangi",
+            "Tayyorlanmoqda",
+            "Tayyor",
+            "Yetkazilmoqda",
+            "Tasdiqlash kutilmoqda",
+          ];
+    const counts = Object.fromEntries(
+      filters.map((f) => [
+        f,
+        f === "Barchasi"
+          ? scope.length
+          : scope.filter((o) => filterLabel(o) === f).length,
+      ]),
+    );
+    const visible = scope.filter(
+      (o) => matches(o) && (filter === "Barchasi" || filterLabel(o) === filter),
+    );
+    header =
+      page === "new" ? (
+        <Header
+          title="Yangi buyurtmalar"
+          subtitle={fresh.length + " ta tasdiqlanmagan buyurtma"}
+          onBack={back}
+        />
+      ) : page === "history" ? (
+        <Header
+          title="Buyurtmalar tarixi"
+          subtitle="Yakunlangan, bekor va rad etilganlar"
+          onBack={back}
+        />
+      ) : (
+        <Header
+          title="Buyurtmalar"
+          subtitle={scope.length + " ta faol buyurtma"}
+          action={
+            <Button
+              label="Tarix"
+              variant="outline"
+              small
+              icon="history"
+              onPress={() => open("history")}
+            />
+          }
+        />
+      );
+    body = (
+      <>
+        {page && (
+          <Search
+            value={query}
+            onChange={setQuery}
+            placeholder={
+              page === "new"
+                ? "Buyurtma raqami bo‘yicha qidirish (#ZF-...)"
+                : "Raqam yoki mijoz..."
+            }
+          />
+        )}
+        {page !== "new" && (
+          <Chips
+            items={filters}
+            value={filter}
+            onChange={setFilter}
+            counts={page === "history" ? undefined : counts}
+          />
+        )}
+        {visible.length ? (
+          visible.map((o) =>
+            orderCard(
+              o,
+              page === "new"
+                ? "new"
+                : page === "history"
+                  ? "history"
+                  : "active",
+            ),
+          )
+        ) : (
+          <Empty
+            label={
+              page === "new"
+                ? "Yangi buyurtmalar yo‘q"
+                : "Buyurtmalar topilmadi"
+            }
+          />
+        )}
+      </>
+    );
+  } else if (tab === "dashboard") {
+    header = (
+      <DashboardHeader
+        isDark={isDark}
+        onTheme={() => setTheme(isDark ? "light" : "dark")}
+        onNotice={() => open("notifications")}
+        hasNotice={notice && unread && fresh.length > 0}
+      />
+    );
+    body = (
+      <Dashboard
+        orders={orders}
+        online={online}
+        setOnline={setOnline}
+        onNew={() => open("new")}
+        onDetails={openDetails}
+        onAccept={(id) => show(id, "accept")}
+        onActive={() => goTab("orders")}
+      />
+    );
+  } else if (tab === "menu") {
+    header = (
+      <Header
+        title="Menyu mavjudligi"
+        subtitle="Taomlarni vaqtincha yoqish yoki o‘chirish"
+      />
+    );
+    body = (
+      <MenuScreen
+        menu={menu}
+        query={query}
+        setQuery={setQuery}
+        category={category}
+        setCategory={setCategory}
+        onToggle={(id, v) =>
+          setMenu((prev) =>
+            prev.map((x) => (x.id === id ? { ...x, available: v } : x)),
+          )
+        }
+      />
+    );
+  } else if (tab === "reports") {
+    header = (
+      <Header
+        title="Savdo hisoboti"
+        subtitle="Yalpi buyurtma qiymati (komissiyasiz)"
+        action={
+          <Button
+            label={period}
+            icon="expand-more"
+            small
+            variant="outline"
+            onPress={() =>
+              setPeriod(periods[(periods.indexOf(period) + 1) % periods.length])
+            }
+          />
+        }
+      />
+    );
+    body = <Reports orders={orders} period={period} />;
+  } else {
+    header = <Header title="Restoran profili" />;
+    body = (
+      <Profile
+        online={online}
+        setOnline={setOnline}
+        isDark={isDark}
+        setDark={(v) => setTheme(v ? "dark" : "light")}
+        notice={notice}
+        onNotice={setNotice}
+        onUnavailable={setMessage}
+        onReset={() => {
+          setOrders(demoOrders());
+          setMenu(demoMenu.map((x) => ({ ...x })));
+          setOnline(true);
+          setUnread(true);
+        }}
+      />
+    );
+  }
+  return (
+    <PaletteContext.Provider value={p}>
+      <SafeAreaView
+        edges={["top", "left", "right"]}
+        style={{ flex: 1, backgroundColor: p.bg }}
+      >
+        <StatusBar style={isDark ? "light" : "dark"} />
+        {header}
+        <ScrollView
+          key={page ?? tab}
+          style={{ flex: 1 }}
+          contentContainerStyle={[
+            styles.content,
+            alertScreen && { flexGrow: 1 },
+          ]}
+          keyboardShouldPersistTaps="handled"
+          showsVerticalScrollIndicator={false}
+        >
+          {body}
+        </ScrollView>
+        <SafeAreaView
+          edges={["bottom"]}
+          style={{
+            backgroundColor: alertScreen || (page && !footer) ? p.bg : p.card,
+          }}
+        >
+          {footer}
+          {!page && <Tabs tab={tab} onChange={goTab} newCount={fresh.length} />}
+        </SafeAreaView>
+        {dialog && (
+          <PaletteContext.Provider
+            value={(theme ?? system) === "dark" ? dark : light}
+          >
+            <OrderDialog
+              key={dialog.kind + dialog.id}
+              dialog={dialog}
+              order={orders.find((o) => o.id === dialog.id)}
+              onClose={() => setDialog(null)}
+              onSubmit={onSubmit}
+            />
+          </PaletteContext.Provider>
+        )}
+        <Modal
+          visible={!!message}
+          transparent
+          onRequestClose={() => setMessage(null)}
+        >
+          <View
+            style={{
+              flex: 1,
+              backgroundColor: "#0006",
+              justifyContent: "center",
+              padding: 20,
+            }}
+          >
+            <Card style={{ padding: 20, gap: 12 }}>
+              <T size={20} bold>
+                {message}
+              </T>
+              <T muted>
+                Bu sinov rejimi. Ushbu funksiya haqiqiy restoran akkaunti va
+                backend integratsiyasidan keyin ishga tushadi.
+              </T>
+              <Button label="Tushunarli" onPress={() => setMessage(null)} />
+            </Card>
+          </View>
         </Modal>
       </SafeAreaView>
     </PaletteContext.Provider>
   );
 }
 const styles = StyleSheet.create({
-  header: {
+  header: { paddingHorizontal: 16, paddingVertical: 12, borderBottomWidth: 1 },
+  content: {
     paddingHorizontal: 16,
-    paddingVertical: 12,
-    borderBottomWidth: StyleSheet.hairlineWidth,
+    paddingTop: 12,
+    paddingBottom: 20,
+    gap: 12,
   },
-  content: { padding: 16, gap: 12, paddingBottom: 24 },
-  tabs: {
-    flexDirection: "row",
-    borderTopWidth: StyleSheet.hairlineWidth,
-    paddingHorizontal: 5,
-  },
-  logo: { width: 64, height: 64, borderRadius: 16 },
-  logoSmall: { width: 42, height: 42, borderRadius: 12 },
-  stats: { flexDirection: "row", flexWrap: "wrap", gap: 10 },
+  tabs: { flexDirection: "row", borderTopWidth: 1, paddingHorizontal: 3 },
   input: {
     borderWidth: 1,
-    borderRadius: 12,
+    borderRadius: 10,
     minHeight: 48,
     paddingHorizontal: 12,
     paddingVertical: 10,
-    fontSize: 16,
+    fontSize: 15,
     fontFamily: "Inter_400Regular",
   },
 });

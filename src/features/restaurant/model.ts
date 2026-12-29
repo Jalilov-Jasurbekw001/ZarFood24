@@ -198,31 +198,50 @@ export function demoOrders(): RestaurantOrder[] {
       { id: "1", name: "Tovuq shashlik", quantity: 4, price: 26000 },
       { id: "2", name: "Choy", quantity: 2, price: 5000 },
     ]),
-    make("4089", "Azizbek Raximov", "14:15", [
+    make("4089", "Azizbek Rustamov", "14:15", [
       { id: "1", name: "Qozon kabob", quantity: 1, price: 64000 },
       { id: "2", name: "Tandir somsa", quantity: 3, price: 12000 },
     ]),
-    make(
-      "4090",
-      "Dilmurod Karimov",
-      "14:10",
-      [
-        { id: "1", name: "Uyg‘ur lag‘mon", quantity: 2, price: 36500 },
-        { id: "2", name: "Tandir somsa (go‘shtli)", quantity: 4, price: 12000 },
-      ],
-      "preparing",
-      "Sho‘rvasiga ko‘kat solinmasin, non alohida o‘ralsin.",
-    ),
-    make(
-      "4088",
-      "Jasur Rahimov",
-      "13:58",
-      [
-        { id: "1", name: "Jizzax somsa", quantity: 2, price: 18000 },
-        { id: "2", name: "Mastava", quantity: 1, price: 30000 },
-      ],
-      "ready",
-    ),
+    {
+      ...make(
+        "4090",
+        "Dilnoza Karimova",
+        "14:10",
+        [
+          {
+            id: "1",
+            name: "Uyg‘ur lag‘mon",
+            quantity: 2,
+            price: 36500,
+            note: "O‘rta achchiq, ko‘katsiz",
+          },
+          {
+            id: "2",
+            name: "Tandir somsa (go‘shtli)",
+            quantity: 4,
+            price: 12000,
+            note: "Issiq holda qadoqlansin",
+          },
+        ],
+        "preparing",
+        "Sho‘rvasiga ko‘kat solinmasin, non alohida o‘ralsin.",
+      ),
+      preparedIds: ["1"],
+    },
+    {
+      ...make(
+        "4088",
+        "Jasur Rahimov",
+        "13:58",
+        [
+          { id: "1", name: "Jizzax somsa", quantity: 2, price: 18000 },
+          { id: "2", name: "Mastava", quantity: 1, price: 30000 },
+        ],
+        "ready",
+      ),
+      phone: "+998 93 555 44 33",
+      address: "Chilonzor tumani, 9-mavze, 18-uy, 45-xonadon",
+    },
     make(
       "4086",
       "Bobur Mirzayev",
@@ -233,9 +252,20 @@ export function demoOrders(): RestaurantOrder[] {
       ],
       "dispatched",
     ),
+    {
+      ...make(
+        "4085",
+        "Nodira Usmonova",
+        "13:30",
+        [{ id: "1", name: "Qozon kabob", quantity: 1, price: 74000 }],
+        "awaiting_customer",
+      ),
+      restaurantConfirmed: true,
+      preparedIds: ["1"],
+    },
     make(
       "4084",
-      "Karima Tursunova",
+      "Kamola Tursunova",
       "12:40",
       [
         { id: "1", name: "To‘y oshi", quantity: 2, price: 48000 },
