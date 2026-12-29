@@ -1,0 +1,159 @@
+name: Restaurant Preview APK
+run-name: Restaurant Preview APK · ${{ github.ref_name }}
+
+# The feature branch can build immediately without a change to main.
+# For later manual builds, push a restaurant-preview-* tag from that branch.
+# Run workflow is also available when this workflow exists on the default branch.
+on:
+  push:
+    branches:
+      - feat/restaurant-mode-native
+    paths:
+      - .github/workflows/restaurant-preview-apk.yml
+      - scripts/verify-restaurant-preview-apk.py
+    tags:
+      - 'restaurant-preview-*'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: restaurant-preview-apk-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    if: github.ref == 'refs/heads/feat/restaurant-mode-native' || startsWith(github.ref, 'refs/tags/restaurant-preview-')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 75
+    env:
+      CI: '1'
+      EXPO_NO_TELEMETRY: '1'
+      EXPO_PUBLIC_RESTAURANT_PREVIEW: '1'
+      PREVIEW_PACKAGE: uz.zarfood24.app.restaurantpreview
+    steps:
+      - name: Checkout exact build revision
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+
+      - name: Reject unrelated branch or tag
+        run: |
+          set -euo pipefail
+          git merge-base --is-ancestor "$GITHUB_SHA" refs/remotes/origin/feat/restaurant-mode-native
+          echo "Building restaurant preview at $GITHUB_SHA"
+
+      - name: Set up Node
+        uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version: '24.24.0'
+          cache: npm
+          cache-dependency-path: package-lock.json
+
+      - name: Set up Java
+        uses: actions/setup-java@b6effb05e454b25005698d916606bdc6ffcbf961 # v5
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - name: Install locked dependencies
+        run: npm ci --no-audit --no-fund
+
+      - name: Validate code
+        run: |
+          npx --no-install tsc --noEmit
+          npm run lint
+          npm test
+
+      - name: Check isolated Expo configuration
+        run: |
+          npx --no-install expo config --type public --json > "$RUNNER_TEMP/restaurant-expo-config.json"
+          node -e 'const c = require(process.argv[1]); if (c.android?.package !== process.env.PREVIEW_PACKAGE || c.name !== "ZarFood24 Business Preview" || c.updates?.enabled !== false) throw new Error("Unsafe or incorrect preview app config"); console.log("Verified preview package:", c.android.package);' "$RUNNER_TEMP/restaurant-expo-config.json"
+
+      - name: Generate Android native project
+        run: |
+          npx --no-install expo prebuild --platform android --no-install --clean
+          test -f android/gradlew
+          test -f android/app/debug.keystore
+          grep -F "$PREVIEW_PACKAGE" android/app/build.gradle
+          # Expo template uses its development keystore for release by default.
+          # Preview only: no production keystore or secrets used.
+          grep -F 'signingConfig signingConfigs.debug' android/app/build.gradle
+
+      - name: Install SDK from locked React Native catalog
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 - <<'PY' >> "$GITHUB_ENV"
+          import tomllib
+          from pathlib import Path
+          versions = tomllib.loads(Path("node_modules/react-native/gradle/libs.versions.toml").read_text())["versions"]
+          print(f"COMPILE_SDK={versions['compileSdk']}")
+          print(f"BUILD_TOOLS={versions['buildTools']}")
+          print(f"ANDROID_NDK_VERSION={versions['ndkVersion']}")
+          PY
+          df -h .
+
+      - name: Prepare Android SDK tools
+        shell: bash
+        run: |
+          set -euo pipefail
+          SDK_ROOT="${ANDROID_HOME:-${ANDROID_SDK_ROOT:?Android SDK not found}}"
+          SDKMANAGER="$SDK_ROOT/cmdline-tools/latest/bin/sdkmanager"
+          test -x "$SDKMANAGER"
+          # Some versions of yes exit with SIGPIPE after sdkmanager reads the licenses.
+          set +o pipefail
+          yes | "$SDKMANAGER" --sdk_root="$SDK_ROOT" --licenses >/dev/null
+          set -o pipefail
+          "$SDKMANAGER" --sdk_root="$SDK_ROOT" --install "platforms;android-$COMPILE_SDK" "build-tools;$BUILD_TOOLS" "ndk;$ANDROID_NDK_VERSION" "cmake;3.22.1"
+          echo "SDK_ROOT=$SDK_ROOT" >> "$GITHUB_ENV"
+          df -h .
+
+      - name: Set up Gradle cache
+        uses: gradle/actions/setup-gradle@4c125117fe7c5aed11272ec4213f602f012f89f2 # v5
+        with:
+          cache-read-only: false
+          cache-cleanup: on-success
+
+      - name: Assemble standalone release-mode APK
+        working-directory: android
+        run: |
+          chmod +x gradlew
+          ./gradlew :app:assembleRelease --no-daemon --no-parallel --max-workers=2 --stacktrace \
+            '-Dorg.gradle.jvmargs=-Xmx4096m -XX:MaxMetaspaceSize=1024m -Dfile.encoding=UTF-8' \
+            '-PreactNativeArchitectures=arm64-v8a,armeabi-v7a'
+
+      - name: Verify APK and prepare artifact
+        shell: bash
+        run: |
+          set -euo pipefail
+          APK=android/app/build/outputs/apk/release/app-release.apk
+          test -s "$APK"
+          "$SDK_ROOT/build-tools/$BUILD_TOOLS/apksigner" verify --verbose --print-certs "$APK"
+          "$SDK_ROOT/cmdline-tools/latest/bin/apkanalyzer" manifest print "$APK" > "$RUNNER_TEMP/restaurant-apk-manifest.xml"
+          python3 scripts/verify-restaurant-preview-apk.py "$APK" "$RUNNER_TEMP/restaurant-apk-manifest.xml"
+          SHORT_SHA="${GITHUB_SHA:0:8}"
+          mkdir -p artifacts
+          OUT="ZarFood24-Business-Preview-$SHORT_SHA.apk"
+          cp "$APK" "artifacts/$OUT"
+          (cd artifacts && sha256sum "$OUT" > "$OUT.sha256")
+          {
+            echo '## Restaurant Preview APK'
+            echo
+            echo "- Commit: `$GITHUB_SHA`"
+            echo "- Package: `$PREVIEW_PACKAGE`"
+            echo "- APK: `$OUT`"
+            echo "- ARM64 + ARMv7; release bundle; demo signing only."
+            echo "- Download the artifact ZIP below, extract and install the APK."
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload installable APK
+        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
+        with:
+          name: zarfood24-restaurant-preview-${{ github.sha }}
+          path: artifacts/
+          if-no-files-found: error
+          retention-days: 7
+          compression-level: 0

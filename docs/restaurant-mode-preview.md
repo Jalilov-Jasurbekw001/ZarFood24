@@ -26,3 +26,20 @@ The original 15 provided screenshots and their design-system document are used a
 ## Release gate
 Run `npx tsc --noEmit`, `npm run lint`, `npm test`, and Android bundle export.
 Before production, test signed APK on real Android phones (small screen, large fonts, gesture navigation, dark mode, keyboard, back button, slow devices), and test the actual backend with restaurant-scoped access control, admin-only prices, server-side order transitions, server timestamps, customer-side confirmation, notifications, offline/retry handling, and auditing. Preview data and preview controls must not ship in the production business mode.
+
+## GitHub Actions alternative — independent Android build
+
+The workflow `.github/workflows/restaurant-preview-apk.yml` builds the same demo as a native Android release APK on an Ubuntu GitHub-hosted runner without using an EAS build slot or Expo credentials. It checks TypeScript, lint, tests, config identity, APK signature, embedded bundle, non-debuggable manifest, disabled OTA updates and ARM phone libraries. It archives the APK and SHA-256 checksum for 7 days. It uses the generated Expo template development signing key; this is **not a production or Play Store signing key**.
+
+- First run: pushing the workflow (or its verifier changes) to `feat/restaurant-mode-native` triggers a build. The workflow never builds the customer app.
+- Subsequent intentional runs: from the existing Restaurant Preview worktree, stop Metro, pull the branch, then push a unique build tag:
+
+  ```bash
+  git pull --ff-only origin feat/restaurant-mode-native
+  git push origin HEAD:refs/tags/restaurant-preview-$(date +%Y%m%d-%H%M%S)
+  ```
+
+- GitHub's Actions tab lists the run and the artifact after it succeeds. Download the artifact ZIP, extract the APK and install it directly on an ARM Android phone. Expo Go and Metro are not required. The workflow_dispatch button becomes available only when the workflow is present on the default branch; the tag trigger works without changing main.
+- Public repository artifacts are not a private distribution channel. Do not include real customer data, secrets or production credentials. The current demo uses only fixture data.
+- If switching between an APK signed by EAS and this CI-signed APK, Android may reject the update because the signing keys differ. Uninstall only the **Business Preview** app and install the other preview, losing its local demo data; never uninstall the customer app. Repeated CI builds use the template key and same preview package.
+- ARM64 and ARMv7 phones are supported (not x86 emulators). Use EAS signing and production release procedures for real distribution. A successful build still requires real device visual testing.
