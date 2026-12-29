@@ -1,4 +1,4 @@
-import { Ionicons } from '@expo/vector-icons';
+import Ionicons from '@expo/vector-icons/Ionicons';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -13,6 +13,7 @@ import { Text } from './Text';
 import { useTheme } from '../theme/ThemeContext';
 import { RADIUS } from '../theme/tokens';
 import { GlassContainer } from './GlassContainer';
+import { HeaderActionButton } from './HeaderActionButton';
 
 type Props = {
   count: number;
@@ -29,6 +30,22 @@ type Props = {
  * turadi. Son o'zgarganda badge "pop" animatsiya bilan kattalashadi.
  */
 export function CartButton({ count, onPress, inverted = false }: Props) {
+  const { t } = useTranslation();
+  if (inverted) {
+    return <CoverCartButton count={count} onPress={onPress} inverted />;
+  }
+  return (
+    <HeaderActionButton
+      kind="cart"
+      count={count}
+      label={t('home.openCart')}
+      onPress={onPress}
+    />
+  );
+}
+
+// Keep the existing cart treatment on the restaurant cover unchanged.
+function CoverCartButton({ count, onPress, inverted = true }: Props) {
   const { t } = useTranslation();
   const { colors } = useTheme();
   const badgeScale = useSharedValue(1);
